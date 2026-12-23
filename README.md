@@ -5,8 +5,8 @@ Tanpa channel, tanpa login. UI YouTube yang sama: Astryx + Emotion CSS,
 disalin dari aplikasi existing.
 
 ## Fitur
-- Seluruh data kamera existing (1.890 kamera, 81 wilayah) di `data/cameras.json`
-  lengkap dengan provinsi, lat/lng centroid wilayah, flag audio & radio.
+- Seluruh data kamera existing (2.226 kamera, 95 wilayah, 14 provinsi) di `data/cameras.json`
+  lengkap dengan provinsi, lat/lng (koordinat asli untuk data baru, centroid wilayah untuk data lama), flag audio & radio.
 - Beranda grid ala YouTube: chip filter (Semua, Dekatmu, Ada suara, Pemerintah,
   Tol, Media, Kampus & Sekolah), pilih wilayah/provinsi, pencarian + saran.
 - Rekomendasi multi-sinyal: jarak GPS/manual, wilayah & provinsi sama, audio,

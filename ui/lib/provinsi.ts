@@ -1,4 +1,4 @@
-/** Struktur wilayah CCTVID: scope sekarang Pulau Jawa, siap ekspansi Indonesia. */
+/** Struktur wilayah CCTVID: scope seluruh Indonesia (kamera publik terverifikasi). */
 export interface Provinsi {
     slug: string;
     nama: string;
@@ -12,7 +12,14 @@ export const PROVINSI_JAWA: Provinsi[] = [
     { slug: 'jawa-tengah', nama: 'Jawa Tengah', aktif: true },
     { slug: 'di-yogyakarta', nama: 'DI Yogyakarta', aktif: true },
     { slug: 'jawa-timur', nama: 'Jawa Timur', aktif: true },
+    { slug: 'sumatera-barat', nama: 'Sumatera Barat', aktif: true },
+    { slug: 'sumatera-utara', nama: 'Sumatera Utara', aktif: true },
     { slug: 'sumatera-selatan', nama: 'Sumatera Selatan', aktif: true },
+    { slug: 'kepulauan-riau', nama: 'Kepulauan Riau', aktif: true },
+    { slug: 'kalimantan-barat', nama: 'Kalimantan Barat', aktif: true },
+    { slug: 'kalimantan-selatan', nama: 'Kalimantan Selatan', aktif: true },
+    { slug: 'kalimantan-timur', nama: 'Kalimantan Timur', aktif: true },
+    { slug: 'nusa-tenggara-barat', nama: 'Nusa Tenggara Barat', aktif: true },
 ];
 
-export const SCOPE_WILAYAH = 'Jawa + Sumatera Selatan';
+export const SCOPE_WILAYAH = 'Seluruh Indonesia';
