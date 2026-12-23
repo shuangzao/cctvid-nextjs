@@ -1,25 +1,20 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+'use client';
+import Link from 'next/link';
 import { BadgeCheck } from 'lucide-react';
 import ChannelAvatar from '../components/ChannelAvatar';
 import AppLayout from '../layouts/AppLayout';
-import type { Channel } from '../lib/types';
 import { PROVINSI_JAWA, SCOPE_WILAYAH } from '../lib/provinsi';
 
-interface Props {
-    [key: string]: unknown;
-    channels: Channel[];
-    stats: { onlineNow: number; totalCameras: number };
-}
+interface WilayahItem { nama: string; slug: string; jumlah: number; provinsi: string | null; audio: number }
+interface Props { wilayah: WilayahItem[]; totalCameras: number }
 
-export default function Wilayah() {
-    const { channels, stats } = usePage<Props>().props;
+export default function Wilayah({ wilayah, totalCameras }: Props) {
     return (
-        <AppLayout>
-            <Head title="Explore — CCTVID" />
+        <AppLayout totalCameras={totalCameras}>
             <div className="page-gutter" style={{ padding: '24px 24px 40px', maxWidth: 1400, margin: '0 auto' }}>
                 <h1 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 4px' }}>Explore</h1>
                 <p style={{ color: 'var(--yt-muted)', margin: '0 0 28px', fontSize: 14 }}>
-                    {channels.length} channel · {stats.totalCameras} kamera · Scope {SCOPE_WILAYAH}
+                    {wilayah.length} wilayah · {totalCameras} kamera · Scope {SCOPE_WILAYAH}
                 </p>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '0 0 28px' }}>
                     {PROVINSI_JAWA.map((prov) => (
@@ -35,10 +30,10 @@ export default function Wilayah() {
                         gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
                     }}
                 >
-                    {channels.map((channel) => (
+                    {wilayah.map((channel) => (
                         <Link
-                            key={channel.id}
-                            href={`/channel/${channel.handle}`}
+                            key={channel.slug}
+                            href={`/?wilayah=${encodeURIComponent(channel.nama)}`}
                             style={{
                                 display: 'flex',
                                 flexDirection: 'column',
@@ -47,7 +42,7 @@ export default function Wilayah() {
                                 minWidth: 0,
                             }}
                         >
-                            <ChannelAvatar name={channel.name} size={88} src={channel.avatarUrl} />
+                            <ChannelAvatar name={channel.nama} size={88} />
                             <span
                                 style={{
                                     display: 'flex',
@@ -61,15 +56,15 @@ export default function Wilayah() {
                                 }}
                             >
                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {channel.name}
+                                    {channel.nama}
                                 </span>
-                                {channel.verified && <BadgeCheck size={14} color="var(--yt-muted)" />}
+                                {channel.audio > 0 && <BadgeCheck size={14} color="var(--yt-muted)" />}
                             </span>
                             <span style={{ fontSize: 13, color: 'var(--yt-muted)', lineHeight: '19px' }}>
-                                @{channel.handle}
+                                {channel.provinsi ?? 'Indonesia'}
                             </span>
                             <span style={{ fontSize: 13, color: 'var(--yt-muted)', lineHeight: '19px' }}>
-                                {channel.videoCount} kamera · {channel.subscriberCount} subscriber
+                                {channel.jumlah} kamera · {channel.audio} ada suara
                             </span>
                         </Link>
                     ))}

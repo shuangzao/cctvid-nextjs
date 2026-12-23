@@ -1,3 +1,4 @@
+'use client';
 import { Cloud, CloudLightning, CloudRain, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 

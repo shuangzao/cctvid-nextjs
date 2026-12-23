@@ -25,6 +25,9 @@ export interface Camera {
     lng?: number | null;
     thumbnailUrl?: string;
     channelAvatarUrl?: string | null;
+    provinsi?: string | null;
+    audio?: boolean;
+    radio?: boolean;
 }
 
 export interface CommentItem {
@@ -164,42 +167,8 @@ export function timeAgo(epoch: number): string {
  * POST (terutama HTTP tanpa bypass Sec-Fetch-Site). Jadi: cookie selalu
  * lewat `X-XSRF-TOKEN` saja; meta polos hanya cadangan bila cookie belum ada.
  */
-export function csrfHeaders(): Record<string, string> {
-    const cookie = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='));
-    if (cookie) {
-        try {
-            return { 'X-XSRF-TOKEN': decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) };
-        } catch {
-            /* lanjut meta */
-        }
-    }
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
-    return meta ? { 'X-CSRF-TOKEN': meta } : {};
-}
-
 export async function api(path: string, init: RequestInit = {}): Promise<Response> {
-    const send = () =>
-        fetch(path, {
-            ...init,
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-                ...csrfHeaders(),
-                ...init.headers,
-            },
-        });
-    const res = await send();
-    const method = (init.method ?? 'GET').toUpperCase();
-    if (method !== 'GET' && res.status === 403 && res.headers.get('X-CSRF-Error')) {
-        // Token basi (mis. sesi berputar saat login di tab lain): ambil cookie
-        // segar lewat GET, lalu retry sekali dengan header baru.
-        await fetch('/api/auth/me', { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(
-            () => null,
-        );
-        return send();
-    }
-    return res;
+    return fetch(path, { ...init, headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...init.headers } });
 }
 
 export interface Channel {

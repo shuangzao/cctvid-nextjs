@@ -1,14 +1,14 @@
-import { Link, router, usePage } from '@inertiajs/react';
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
     ArrowLeft,
     BarChart3,
-    Bell,
     CircleUserRound,
     Clapperboard,
     Compass,
     Home,
     Menu,
-    MessageSquare,
     Mic,
     Play,
     Plus,
@@ -16,39 +16,22 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import AccountMenu from '../components/AccountMenu';
 import { NavProgress } from '../components/Skeletons';
 import ChannelAvatar from '../components/ChannelAvatar';
 import type { Camera } from '../lib/types';
-import { api } from '../lib/types';
-import { useAuthStore } from '../stores/auth';
-import { usePresenceStore } from '../stores/presence';
 import { useUiStore } from '../stores/ui';
 
-interface SharedProps {
-    totalCameras: number;
-    auth: { user: { id: number; name: string; email?: string; role: string; avatarUrl?: string | null } | null };
-    myChannel?: { name: string; handle: string } | null;
-    wilayah: { nama: string; slug: string; jumlah: number }[];
-    [key: string]: unknown;
-}
 
 const GUIDE = [
     { href: '/', label: 'Beranda', icon: Home, match: (p: string) => p === '/' },
-    {
-        href: '/wilayah',
-        label: 'Explore',
-        icon: Compass,
-        match: (p: string) => p.startsWith('/wilayah') || p.startsWith('/channel'),
-    },
-    { href: '/statistik', label: 'Statistik', icon: BarChart3, match: (p: string) => p.startsWith('/statistik') },
-    { href: '/library', label: 'Library', icon: Clapperboard, match: (p: string) => p.startsWith('/library') },
+    { href: '/wilayah', label: 'Explore', icon: Compass, match: (p: string) => p.startsWith('/wilayah') },
+    { href: '/?filter=bersuara', label: 'Ada suara', icon: BarChart3, match: (_p: string) => false },
+    { href: '/?filter=media', label: 'Media', icon: Clapperboard, match: (_p: string) => false },
 ];
 
-export default function AppLayout({ children }: { children: ReactNode }) {
-    const page = usePage<SharedProps>();
-    const { totalCameras, auth, myChannel } = page.props;
-    const path = page.url.split('?')[0];
+export default function AppLayout({ children, totalCameras = 0 }: { children: ReactNode; totalCameras?: number }) {
+    const router = useRouter();
+    const path = usePathname() || '/';
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<Camera[]>([]);
     const [open, setOpen] = useState(false);
@@ -58,41 +41,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const inputRef = useRef<HTMLInputElement>(null);
     const searchOpen = useUiStore((s) => s.searchOpen);
     const setSearchOpen = useUiStore((s) => s.setSearchOpen);
-    const online = usePresenceStore((s) => s.online);
-    const setOnline = usePresenceStore((s) => s.setOnline);
-    const setAuthUser = useAuthStore((s) => s.setUser);
+    const online: number | null = null;
     const boxRef = useRef<HTMLDivElement>(null);
-    const [navigating, setNavigating] = useState(false);
-    useEffect(() => {
-        const offStart = router.on('start', () => setNavigating(true));
-        const offFinish = router.on('finish', () => setNavigating(false));
-        return () => {
-            offStart();
-            offFinish();
-        };
-    }, []);
+    const [navigating] = useState(false);
 
-    useEffect(() => {
-        setAuthUser(auth?.user ?? null);
-    }, [auth?.user, setAuthUser]);
-
-    useEffect(() => {
-        const beat = async () => {
-            try {
-                const res = await api('/api/presence', {
-                    method: 'POST',
-                    body: JSON.stringify({ path: window.location.pathname }),
-                });
-                const data = await res.json();
-                if (data.ok) setOnline(data.onlineNow);
-            } catch {
-                /* abaikan */
-            }
-        };
-        void beat();
-        const timer = setInterval(beat, 30000);
-        return () => clearInterval(timer);
-    }, [setOnline]);
 
     useEffect(() => {
         const close = (event: MouseEvent) => {
@@ -140,7 +92,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         if (query.trim().length < 2) return;
         setOpen(false);
         setSearchOpen(false);
-        router.visit(`/results?search_query=${encodeURIComponent(query.trim())}`);
+        router.push(`/results?search_query=${encodeURIComponent(query.trim())}`);
     };
 
     const pickResult = (idx: number) => {
@@ -151,7 +103,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         }
         setOpen(false);
         setSearchOpen(false);
-        router.visit(`/watch/${camera.id}`);
+        router.push(`/watch/${camera.id}`);
     };
 
     // Navigasi keyboard ala YouTube: panah/Page/Home/End menggerakkan sorotan
@@ -252,7 +204,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     <Menu size={20} />
                 </button>
                 <Link
-                    prefetch="hover"
+                   
                     href="/"
                     className="yt-header-hide"
                     style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, padding: '0 6px' }}
@@ -441,41 +393,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         {online} online
                     </span>
                 )}
-                <Link prefetch="hover" href={auth?.user ? '/studio' : '/login'} className="yt-pill yt-desktop-only">
-                    <Plus size={20} /> Buat
+                <Link href="/?filter=bersuara" className="yt-pill yt-desktop-only">
+                    <Plus size={20} /> Ada suara
                 </Link>
-                <Link
-                    prefetch="hover"
-                    href="/notifications"
-                    className="yt-icon-btn yt-header-hide"
-                    aria-label="Notifikasi"
-                >
-                    <Bell size={21} />
-                </Link>
-                {auth?.user ? (
-                    <AccountMenu user={auth.user} myChannel={myChannel} />
-                ) : (
-                    <Link
-                        prefetch="hover"
-                        href="/login"
-                        className="yt-login-btn yt-header-hide"
-                        style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 7,
-                            height: 36,
-                            padding: '0 12px',
-                            border: '1px solid var(--yt-border)',
-                            borderRadius: 20,
-                            color: 'var(--yt-blue)',
-                            fontSize: 14,
-                            fontWeight: 500,
-                            whiteSpace: 'nowrap',
-                        }}
-                    >
-                        <CircleUserRound size={22} /> <span className="yt-login-label">Masuk</span>
-                    </Link>
-                )}
             </header>
 
             {!path.startsWith('/watch') && (
@@ -507,8 +427,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         borderTop: '1px solid var(--yt-border)',
                     }}
                 >
-                    {totalCameras} kamera publik Pulau Jawa · Dishub/ATCS, tol, dan media lokal · Status dicek berkala
-                    di server
+                    {totalCameras} kamera publik · Dishub/ATCS, tol, media, TV, dan radio · Tanpa login
                 </footer>
             </div>
 
@@ -519,7 +438,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         {item.label}
                     </Link>
                 ))}
-                <Link prefetch="hover" href={auth?.user ? '/studio' : '/login'} aria-label="Buat">
+                <Link href="/?filter=bersuara" aria-label="Ada suara">
                     <span
                         style={{
                             border: '2px solid var(--yt-text)',
@@ -532,7 +451,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     >
                         <Plus size={17} />
                     </span>
-                    Buat
+                    Suara
                 </Link>
                 {GUIDE.slice(3, 4).map((item) => (
                     <Link key={item.href} href={item.href} className={item.match(path) ? 'active' : ''}>
@@ -540,17 +459,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         {item.label}
                     </Link>
                 ))}
-                <Link
-                    prefetch="hover"
-                    href="/anda"
-                    className={path.startsWith('/anda') || path.startsWith('/statistik') ? 'active' : ''}
-                >
-                    {auth?.user ? (
-                        <ChannelAvatar name={auth.user.name} size={22} src={auth.user.avatarUrl} />
-                    ) : (
-                        <CircleUserRound size={21} />
-                    )}
-                    Anda
+                <Link href="/?filter=media" className="">
+                    <CircleUserRound size={21} />
+                    Media
                 </Link>
             </nav>
         </div>

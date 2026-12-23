@@ -1,5 +1,7 @@
+'use client';
 import { useToast } from '@astryxdesign/core/Toast';
-import { Link, router, usePage } from '@inertiajs/react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { BadgeCheck, Bookmark, MoreVertical, Play, Radio, Share2, Video, Volume2, VolumeX } from 'lucide-react';
 import { memo, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
@@ -147,34 +149,24 @@ function Thumb({
 
 /** Menu ⋮ kartu ala YouTube: simpan, bagikan, buka. */
 function CardMenu({ camera }: { camera: Camera }) {
+    const router = useRouter();
     const toast = useToast();
     const [open, setOpen] = useState(false);
     const [saved, setSaved] = useState<boolean | null>(null);
     const [busy, setBusy] = useState(false);
 
     const toggleSave = async () => {
-        if (!camera.videoId || busy) return;
-        setBusy(true);
-        const res = await api(`/api/videos/${camera.videoId}/watch-later`, {
-            method: 'POST',
-            body: '{}',
-        }).catch(() => null);
-        setBusy(false);
-        setOpen(false);
-        if (res?.ok) {
-            const data = (await res.json().catch(() => ({}))) as { saved?: boolean };
-            setSaved(Boolean(data.saved));
-            toast({
-                body: data.saved ? 'Disimpan ke Tonton Nanti.' : 'Dihapus dari Tonton Nanti.',
-                type: 'info',
-                uniqueID: 'card-save',
-            });
-        } else if (res?.status === 401) {
-            toast({ body: 'Masuk dulu untuk menyimpan.', type: 'error', uniqueID: 'card-save' });
-            router.visit('/login');
-        } else {
-            toast({ body: 'Gagal menyimpan. Coba lagi.', type: 'error', uniqueID: 'card-save' });
-        }
+        // Tanpa login: Tonton Nanti tersimpan lokal di HP pengguna.
+        try {
+            const key = 'cctvid-watch-later';
+            const list: string[] = JSON.parse(localStorage.getItem(key) || '[]');
+            const has = list.includes(camera.id);
+            const next = has ? list.filter((id) => id !== camera.id) : [camera.id, ...list];
+            localStorage.setItem(key, JSON.stringify(next));
+            setSaved(!has);
+            toast({ body: has ? 'Dihapus dari Tonton Nanti.' : 'Disimpan ke Tonton Nanti.', type: 'info', uniqueID: 'card-save' });
+        } catch { toast({ body: 'Gagal menyimpan. Coba lagi.', type: 'error', uniqueID: 'card-save' }); }
+        setBusy(false); setOpen(false);
     };
 
     const share = async () => {
@@ -213,7 +205,7 @@ function CardMenu({ camera }: { camera: Camera }) {
                         className="notif-sheet-item"
                         onClick={() => {
                             setOpen(false);
-                            router.visit(`/watch/${camera.id}`);
+                            router.push(`/watch/${camera.id}`);
                         }}
                     >
                         <Play size={20} /> Buka kamera
@@ -221,7 +213,7 @@ function CardMenu({ camera }: { camera: Camera }) {
                     <button
                         type="button"
                         className="notif-sheet-item"
-                        disabled={busy || !camera.videoId}
+                        disabled={busy}
                         onClick={() => void toggleSave()}
                     >
                         <Bookmark size={20} fill={saved ? 'currentColor' : 'none'} />
@@ -238,7 +230,7 @@ function CardMenu({ camera }: { camera: Camera }) {
 
 function CameraCard({ camera, statusMap }: { camera: Camera; statusMap: Record<string, StatusEntry> }) {
     const status = statusOf(camera, statusMap);
-    const workerUrl = (usePage().props as { workerUrl?: string }).workerUrl ?? '';
+    const workerUrl = 'https://cctvid.invitnesia.com';
     const [hover, setHover] = useState(false);
     const timer = useRef(0);
 
@@ -262,14 +254,14 @@ function CameraCard({ camera, statusMap }: { camera: Camera; statusMap: Record<s
             onMouseEnter={enter}
             onMouseLeave={leave}
         >
-            <Link prefetch="hover" href={`/watch/${camera.id}`} className="cam-card-thumb" style={{ display: 'block' }}>
+            <Link href={`/watch/${camera.id}`} className="cam-card-thumb" style={{ display: 'block' }}>
                 <Thumb camera={camera} status={status} preview={hover} workerUrl={workerUrl} />
             </Link>
             <div className="cam-card-text" style={{ display: 'flex', gap: 12, paddingTop: 12 }}>
                 <ChannelAvatar name={camera.wilayah} size={36} src={camera.channelAvatarUrl} />
                 <div style={{ minWidth: 0, flex: 1 }}>
                     <div className="cam-title-row">
-                        <Link prefetch="hover" href={`/watch/${camera.id}`} className="cam-card-title">
+                        <Link href={`/watch/${camera.id}`} className="cam-card-title">
                             {camera.nama}
                         </Link>
                         <CardMenu camera={camera} />
@@ -291,14 +283,14 @@ export function CameraRow({ camera, statusMap }: { camera: Camera; statusMap: Re
     const status = statusOf(camera, statusMap);
     return (
         <div className="cam-row-wrap">
-            <Link prefetch="hover" href={`/watch/${camera.id}`} className="cam-row" style={{ display: 'block', minWidth: 0, flexShrink: 0 }}>
+            <Link href={`/watch/${camera.id}`} className="cam-row" style={{ display: 'block', minWidth: 0, flexShrink: 0 }}>
                 <div className="cam-row-thumb" style={{ width: 168, flexShrink: 0 }}>
                     <Thumb camera={camera} status={status} radius={8} />
                 </div>
             </Link>
             <div className="cam-row-text" style={{ minWidth: 0, flex: 1, paddingTop: 1 }}>
                 <div className="cam-title-row">
-                    <Link prefetch="hover" href={`/watch/${camera.id}`} className="cam-row-title">
+                    <Link href={`/watch/${camera.id}`} className="cam-row-title">
                         {camera.nama}
                     </Link>
                     <CardMenu camera={camera} />

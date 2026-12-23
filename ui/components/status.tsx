@@ -1,3 +1,4 @@
+'use client';
 import { Badge } from '@astryxdesign/core/Badge';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
 import { useEffect, useState } from 'react';

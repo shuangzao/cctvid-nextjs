@@ -1,3 +1,4 @@
+'use client';
 import { useState } from 'react';
 
 const COLORS = ['#c62828', '#1565c0', '#2e7d32', '#6a1b9a', '#bf360c', '#00838f', '#ad1457', '#4527a0', '#00695c', '#283593'];

@@ -1,3 +1,4 @@
+'use client';
 import {
     Camera as CameraIcon,
     Check,
@@ -24,7 +25,6 @@ import {
     VolumeX,
     X,
 } from 'lucide-react';
-import { usePage } from '@inertiajs/react';
 import Hls from 'hls.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { setAmbienceVolume, startAmbience, stopAmbience } from '../lib/ambience';
@@ -51,7 +51,7 @@ function fmt(sec: number): string {
 }
 
 export default function Player({ camera }: { camera: Camera }) {
-    const workerUrl = (usePage().props as { workerUrl?: string }).workerUrl ?? '';
+    const workerUrl = 'https://cctvid.invitnesia.com';
     const theater = usePlayerStore((s) => s.theater);
     const onToggleTheater = usePlayerStore((s) => s.toggleTheater);
     const muted = usePlayerStore((s) => s.muted);

@@ -1,13 +1,12 @@
-import { Head, usePage } from '@inertiajs/react';
+'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapPin, Navigation } from 'lucide-react';
-import { AdBanner } from '../components/AdSlot';
 import Sheet from '../components/Sheet';
 import CameraCard from '../components/CameraCard';
 import { VideoGridSkeleton } from '../components/Skeletons';
 import { useStatusMap } from '../components/status';
 import AppLayout from '../layouts/AppLayout';
-import type { Camera, Channel, Stats } from '../lib/types';
+import type { Camera } from '../lib/types';
 
 type FilterCounts = Record<string, number>;
 
@@ -15,11 +14,7 @@ interface Props {
     cameras: Camera[];
     totalCamerasHome: number;
     filterCounts?: FilterCounts;
-    trending: Camera[];
-    channels: Channel[];
-    stats: Stats;
     wilayah: { nama: string; slug: string; jumlah: number }[];
-    [key: string]: unknown;
 }
 
 const FILTERS = [
@@ -60,8 +55,7 @@ function initialFromUrl(name: string): string {
     return new URLSearchParams(window.location.search).get(name) ?? '';
 }
 
-export default function Home() {
-    const { cameras: initialCameras, totalCamerasHome, filterCounts, wilayah } = usePage<Props>().props;
+export default function Home({ cameras: initialCameras, totalCamerasHome, filterCounts, wilayah }: Props) {
     const statusMap = useStatusMap();
     const [filter, setFilter] = useState(() => {
         const fromUrl = initialFromUrl('filter');
@@ -192,8 +186,7 @@ export default function Home() {
     }, [applyLocation]);
 
     return (
-        <AppLayout>
-            <Head title="CCTVID" />
+        <AppLayout totalCameras={totalCamerasHome}>
             <div className="page-gutter" style={{
                 position: 'sticky', top: 56, zIndex: 30, background: 'var(--yt-bg)',
                 padding: '12px 24px',
@@ -241,7 +234,6 @@ export default function Home() {
                 </div>
             </div>
             <div className="home-grid-wrap" style={{ padding: '8px 24px 40px' }}>
-                <AdBanner position="home" wilayah={wilayahFilter} />
                 {loading ? (
                     <VideoGridSkeleton count={12} />
                 ) : (
