@@ -1,5 +1,4 @@
 'use client';
-import { BottomSheet } from '@astryxdesign/core/BottomSheet';
 import { Button } from '@astryxdesign/core/Button';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { TextArea } from '@astryxdesign/core/TextArea';
@@ -12,6 +11,7 @@ import { CameraRow } from '../components/CameraCard';
 import ChannelAvatar from '../components/ChannelAvatar';
 import Comments from '../components/Comments';
 import Player from '../components/Player';
+import Sheet from '../components/Sheet';
 import { CameraListSkeleton } from '../components/Skeletons';
 import Weather from '../components/Weather';
 import { statusOf, useStatusMap } from '../components/status';
@@ -242,11 +242,10 @@ export default function Watch({ camera, related, totalCameras }: Props) {
                     </div>
                 </div>
             </Dialog>
-            {/* height hug = pas konten; default Astryx capped memaksa 62dvh
-                sehingga isi pendek menyisakan ruang kosong besar di bawah. */}
-            <BottomSheet isOpen={saveOpen} onOpenChange={setSaveOpen} label="Simpan kamera" height="hug">
-                <div className="studio-dialog studio-dialog-grid">
-                    <h2 style={{ margin: 0, fontSize: 16, fontWeight: 500, lineHeight: '22px' }}>Simpan kamera</h2>
+            {/* Sheet sendiri (bukan BottomSheet Astryx): perilaku gerak sama
+                dengan sheet lain — drag hanya handle/header, isi diam. */}
+            <Sheet open={saveOpen} title="Simpan kamera" onClose={() => setSaveOpen(false)}>
+                <div className="studio-dialog studio-dialog-grid" style={{ padding: '4px 4px 12px' }}>
                     <Button
                         variant="primary"
                         size="md"
@@ -257,7 +256,7 @@ export default function Watch({ camera, related, totalCameras }: Props) {
                         }}
                     />
                 </div>
-            </BottomSheet>
+            </Sheet>
         </AppLayout>
     );
 }

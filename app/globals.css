@@ -900,12 +900,23 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
 .yt-sheet {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 81;
     height: fit-content; max-width: 640px; margin: 0 auto;
-    max-height: calc(100dvh - 24px);
+    /* svh (bukan dvh): tinggi tidak berubah saat chrome browser mobile
+       muncul/sembunyi, jadi sheet tidak naik-turun sendiri. */
+    max-height: calc(100svh - 24px);
     display: flex; flex-direction: column;
     background: var(--yt-surface-2); color: var(--yt-text);
     border-radius: 16px 16px 0 0; box-shadow: 0 -8px 32px rgba(0,0,0,.45);
     padding-bottom: env(safe-area-inset-bottom);
+    /* Isi sheet scroll native; sheet sendiri hanya bergerak lewat
+       drag handle/header (dragListener mati di Sheet.tsx). */
+    touch-action: pan-y;
+    will-change: transform;
 }
+.yt-sheet-drag-zone {
+    flex-shrink: 0; touch-action: none; cursor: grab;
+    -webkit-user-select: none; user-select: none;
+}
+.yt-sheet-drag-zone:active { cursor: grabbing; }
 .yt-sheet-handle {
     width: 40px; height: 4px; border-radius: 2px; flex-shrink: 0;
     background: var(--yt-muted); opacity: .55; margin: 8px auto 2px;
@@ -914,7 +925,11 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 6px 8px 8px 16px; font-size: 16px; white-space: nowrap; flex-shrink: 0;
 }
-.yt-sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 8px; min-height: 0; flex: 0 1 auto; }
+.yt-sheet-body {
+    overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 8px;
+    min-height: 0; flex: 0 1 auto; touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+}
 .yt-sheet-footer {
     flex-shrink: 0; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;
     padding: 12px 16px; border-top: 1px solid var(--yt-border);
