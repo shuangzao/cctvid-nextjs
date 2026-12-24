@@ -22,7 +22,7 @@ export default class ErrorBoundary extends Component<Props, State> {
                 <div>
                     <h1 style={{ fontSize: 20, margin: '0 0 8px' }}>Ada yang salah</h1>
                     <p style={{ color: 'var(--yt-muted)', margin: '0 0 20px' }}>Halaman gagal dimuat. Muat ulang untuk mengambil versi terbaru.</p>
-                    <button type="button" onClick={() => window.location.reload()} style={{ border: 0, borderRadius: 999, padding: '10px 20px', background: 'var(--yt-text)', color: 'var(--yt-bg)', fontWeight: 600, cursor: 'pointer' }}>
+                    <button type="button" onClick={() => window.location.reload()} style={{ border: 0, borderRadius: 999, padding: '10px 20px', background: 'var(--yt-text)', color: 'var(--yt-bg)', fontWeight: 500, cursor: 'pointer' }}>
                         Muat ulang
                     </button>
                 </div>

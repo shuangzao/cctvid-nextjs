@@ -45,10 +45,17 @@ button { white-space: nowrap; }
 body {
     background: var(--yt-bg);
     color: var(--yt-text);
-    font-family: Roboto, Arial, sans-serif;
+    /* Roboto asli via next/font (400/500/700); Arial hanya fallback. */
+    font-family: var(--font-roboto), Roboto, Arial, sans-serif;
     font-size: 14px;
+    line-height: 20px;
     margin: 0;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-synthesis-weight: none;
 }
+h1, h2, h3, h4 { font-weight: 500; text-wrap: balance; }
+button, input, textarea, select { font-family: inherit; }
 a { color: inherit; text-decoration: none; }
 input::placeholder, textarea::placeholder { color: var(--yt-muted); opacity: 1; }
 /* Astryx: teks sekunder/disabled/placeholder bawaan terlalu pudar
@@ -141,7 +148,7 @@ button { font-family: inherit; }
 .yt-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--yt-border); overflow-x: auto; }
 .yt-tab {
     background: transparent; border: 0; cursor: pointer; padding: 12px 2px;
-    font-size: 15px; font-weight: 500; color: var(--yt-muted);
+    font-size: 14px; font-weight: 500; color: var(--yt-muted);
     border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap;
 }
 .yt-tab:hover { color: var(--yt-text); }
@@ -157,7 +164,7 @@ button { font-family: inherit; }
     padding: 14px 0; border-radius: 10px; font-size: 10px; color: var(--yt-text);
 }
 .yt-guide a:hover { background: var(--yt-surface-2); }
-.yt-guide a.active { font-weight: 700; }
+.yt-guide a.active { font-weight: 500; }
 .yt-main { margin-left: 72px; }
 .yt-bottomnav { display: none; }
 .yt-search-wrap { flex: 1; max-width: 640px; margin: 0 auto; position: relative; min-width: 0; }
@@ -183,7 +190,7 @@ button { font-family: inherit; }
         padding: 7px 0 6px; font-size: 10px; color: var(--yt-text);
         white-space: nowrap; overflow: hidden;
     }
-    .yt-bottomnav a.active { font-weight: 700; }
+    .yt-bottomnav a.active { font-weight: 500; }
 }
 
 /* ===== Watch: pola YouTube persis ===== */
@@ -203,7 +210,7 @@ button { font-family: inherit; }
     box-sizing: border-box;
 }
 .watch-rail { padding: 24px var(--yt-gutter) 0 0; box-sizing: border-box; }
-.watch-title { font-size: 20px; font-weight: 700; line-height: 28px; margin: 12px 0 8px; }
+.watch-title { font-size: 20px; font-weight: 700; line-height: 28px; margin: 12px 0 8px; overflow-wrap: anywhere; text-wrap: pretty; }
 .watch-meta-mobile { display: none; }
 .watch-channel-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .watch-actions { display: inline-flex; gap: 8px; align-items: center; }
@@ -258,7 +265,7 @@ button { font-family: inherit; }
     width: 0; opacity: 0; transition: width .2s, opacity .2s; accent-color: #fff; cursor: pointer;
 }
 .yt-volume:hover input[type='range'], .yt-volume:focus-within input[type='range'] { width: 52px; opacity: 1; }
-.yt-time { font-size: 13px; color: #ddd; padding: 0 6px; white-space: nowrap; }
+.yt-time { font-size: 13px; font-variant-numeric: tabular-nums; color: #ddd; padding: 0 6px; white-space: nowrap; }
 .yt-live-badge {
     background: var(--yt-live-bg); color: #fff; border-radius: 4px; padding: 0 6px; margin-left: 8px;
     font-size: 12px; font-weight: 500; line-height: 18px; letter-spacing: .3px; white-space: nowrap;
@@ -328,8 +335,8 @@ button { font-family: inherit; }
     background: linear-gradient(rgba(0,0,0,.65), transparent);
 }
 .yt-player.hide-ui .yt-player-top { opacity: 0; }
-.yt-player-title { font-size: 17px; font-weight: 600; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.yt-player-subtitle { font-size: 13px; color: rgba(255,255,255,.8); }
+.yt-player-title { font-size: 16px; font-weight: 500; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yt-player-subtitle { font-size: 12px; line-height: 17px; color: rgba(255,255,255,.8); }
 .yt-player-overlay {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 10px; background: rgba(0,0,0,.35); pointer-events: none; z-index: 4;
@@ -348,13 +355,13 @@ button { font-family: inherit; }
 .yt-hold-rate, .yt-player-hud {
     position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 35;
     background: rgba(0,0,0,.65); color: #fff; border-radius: 16px; padding: 5px 14px;
-    font-size: 14px; font-weight: 600; pointer-events: none; white-space: nowrap;
+    font-size: 14px; font-weight: 500; pointer-events: none; white-space: nowrap;
 }
 .yt-radio-overlay {
     position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 14px; color: #fff;
     background: radial-gradient(circle at 50% 42%, #3a3a3a, #111 72%);
-    font-size: 17px; font-weight: 600; text-align: center; padding: 24px;
+    font-size: 17px; font-weight: 500; text-align: center; padding: 24px;
     pointer-events: none;
 }
 .yt-radio-wave {
@@ -375,7 +382,7 @@ button { font-family: inherit; }
     position: absolute; left: 12px; bottom: 58px; z-index: 45;
     display: flex; align-items: center; gap: 7px;
     background: rgba(28,28,28,.92); color: #fff; border: 0; border-radius: 999px;
-    padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    padding: 8px 14px; font-size: 13px; font-weight: 500; cursor: pointer;
     box-shadow: 0 4px 16px rgba(0,0,0,.45); animation: yt-toast-in .2s ease-out;
 }
 .yt-player-toast {
@@ -404,7 +411,7 @@ button { font-family: inherit; }
 .yt-scrub-wrap:focus-visible { outline: 2px solid var(--yt-blue); outline-offset: 2px; }
 .yt-speed-chip {
     background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 4px;
-    margin-left: 8px; padding: 1px 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    margin-left: 8px; padding: 1px 6px; font-size: 12px; font-weight: 500; cursor: pointer;
     font-family: inherit; white-space: nowrap;
 }
 .yt-settings-hd {
@@ -420,7 +427,7 @@ button { font-family: inherit; }
     width: auto; padding: 5px 10px; border-radius: 16px; font-size: 13px;
     background: rgba(255,255,255,.1);
 }
-.yt-settings-menu .yt-speed-row button.active { background: #fff; color: #0f0f0f; font-weight: 600; }
+.yt-settings-menu .yt-speed-row button.active { background: #fff; color: #0f0f0f; font-weight: 500; }
 .yt-toggle {
     margin-left: auto; width: 36px; height: 20px; border-radius: 10px; flex-shrink: 0;
     background: rgba(255,255,255,.3); position: relative; transition: background .2s;
@@ -490,7 +497,7 @@ button { font-family: inherit; }
 .yt-comments {
     background: var(--yt-surface); border: 1px solid var(--yt-border); border-radius: 12px; padding: 10px 12px;
 }
-.yt-comments-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--yt-text); flex-wrap: nowrap; min-width: 0; }
+.yt-comments-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--yt-text); flex-wrap: nowrap; min-width: 0; }
 .yt-comments-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .yt-sort-wrap { position: relative; flex-shrink: 0; }
 .yt-sort-btn { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border: 0; border-radius: 16px; background: transparent; color: var(--yt-text); font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer; white-space: nowrap; }
@@ -528,13 +535,19 @@ button { font-family: inherit; }
     .watch-grid { padding: 0 0 24px; gap: 0; }
     .watch-body { padding: 0 var(--yt-gutter); }
     .yt-player { border-radius: 0; }
-    .watch-title { font-size: 18px; line-height: 24px; font-weight: 600; margin: 10px 0 4px; }
+    .watch-title { font-size: 18px; line-height: 24px; font-weight: 700; margin: 10px 0 4px; }
     .watch-meta-mobile {
-        display: block; font-size: 13px; line-height: 18px; color: var(--yt-muted);
+        display: flex; align-items: baseline; gap: 4px;
+        font-size: 12px; line-height: 17px; color: var(--yt-muted);
+    }
+    .watch-meta-text {
+        display: block; flex: 1 1 auto; min-width: 0;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .watch-meta-mobile button {
         background: none; border: 0; color: var(--yt-text); font-weight: 500;
-        font-size: 13px; padding: 0; cursor: pointer; font-family: inherit;
+        font-size: 12px; line-height: 17px; padding: 0; cursor: pointer;
+        font-family: inherit; flex-shrink: 0; white-space: nowrap;
     }
     .watch-channel-row { flex-wrap: nowrap; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
     .watch-channel-name { display: block; max-width: 128px; overflow: hidden; }
@@ -570,7 +583,7 @@ button { font-family: inherit; }
         display: block; position: static; flex: 1; min-width: 0; max-width: none; margin: 0;
     }
     .yt-header.search-open .yt-header-back { display: grid; }
-    .yt-search-input { font-size: 15px !important; }
+    .yt-search-input { font-size: 16px !important; }
 }
 
 /* Hasil pencarian ala YouTube */
@@ -579,7 +592,7 @@ button { font-family: inherit; }
 .search-list { display: grid; gap: 16px; }
 .search-list .cam-row-text { padding-right: var(--yt-gutter); box-sizing: border-box; }
 .search-list .cam-row-thumb { width: 360px !important; }
-.search-list .cam-row-title { font-size: 18px !important; line-height: 24px !important; font-weight: 400; }
+.search-list .cam-row-title { font-size: 18px !important; line-height: 26px !important; font-weight: 400; }
 @media (max-width: 760px) {
     .search-results { padding: 12px 0 24px; }
     .search-list { gap: 16px; }
@@ -621,7 +634,7 @@ button { font-family: inherit; }
     display: flex; flex-direction: column; align-items: center; gap: 4px;
     padding: 24px 16px 16px; text-align: center;
 }
-.studio-channel-name { font-weight: 600; font-size: 15px; margin-top: 8px; }
+.studio-channel-name { font-weight: 500; font-size: 15px; margin-top: 8px; }
 .studio-channel-handle { font-size: 13px; color: var(--yt-muted); }
 .studio-nav-item {
     display: flex; align-items: center; gap: 20px; width: 100%; box-sizing: border-box;
@@ -629,13 +642,13 @@ button { font-family: inherit; }
     padding: 0 24px; height: 48px; font-size: 15px; font-family: inherit; text-align: left;
 }
 .studio-nav-item:hover { background: var(--yt-hover); }
-.studio-nav-item.active { background: var(--yt-hover); font-weight: 600; box-shadow: inset 3px 0 0 #ff4e45; }
+.studio-nav-item.active { background: var(--yt-hover); font-weight: 500; box-shadow: inset 3px 0 0 #ff4e45; }
 .studio-main { margin-left: 256px; padding: 24px 32px 48px; min-width: 0; }
 .studio-h1 { font-size: 24px; font-weight: 500; margin: 0 0 20px; }
 .studio-error { color: var(--yt-error); margin-bottom: 14px; font-size: 14px; }
 .studio-cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .studio-card { background: var(--yt-surface-2); border-radius: 12px; padding: 20px; min-width: 0; }
-.studio-card h2 { font-size: 16px; font-weight: 600; margin: 0 0 14px; }
+.studio-card h2 { font-size: 16px; font-weight: 500; margin: 0 0 14px; }
 .studio-big { font-size: 34px; font-weight: 500; line-height: 40px; }
 .studio-muted { color: var(--yt-muted); font-size: 13px; }
 .studio-stat-row {
@@ -686,7 +699,7 @@ button { font-family: inherit; }
 .studio-thumb img { width: 120px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; background: var(--yt-surface-2); display: block; }
 .studio-live {
     position: absolute; left: 4px; bottom: 4px; background: var(--yt-live-bg); color: #fff;
-    font-size: 11px; font-weight: 600; padding: 0 5px; border-radius: 3px; line-height: 16px;
+    font-size: 11px; font-weight: 500; padding: 0 5px; border-radius: 3px; line-height: 16px;
 }
 .studio-video-text { min-width: 0; }
 .studio-video-title {
@@ -874,7 +887,7 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
         font-size: 15px; font-family: inherit; text-align: left; cursor: pointer;
     }
     .studio-more-item:hover, .studio-more-item.active { background: var(--yt-hover); }
-    .studio-more-item.active { font-weight: 600; }
+    .studio-more-item.active { font-weight: 500; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -918,7 +931,7 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
    agar light/dark sama-sama benar (sebelumnya hardcode gelap). */
 .notif-page { width: 100%; max-width: none; margin: 0; padding: 20px 0 48px; box-sizing: border-box; }
 .notif-head { display: flex; align-items: flex-start; gap: 12px; }
-.notif-title { font-size: 28px; font-weight: 700; margin: 0; line-height: 1.2; }
+.notif-title { font-size: 24px; font-weight: 700; margin: 0; line-height: 32px; }
 .notif-subtitle { color: var(--yt-muted); font-size: 13px; margin: 4px 0 0; }
 .notif-spinner {
     width: 15px; height: 15px; border-radius: 50%; flex-shrink: 0;
@@ -930,7 +943,7 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
     position: sticky; top: 56px; z-index: 5; background: var(--yt-bg);
 }
 .notif-group {
-    font-size: 16px; font-weight: 600; margin: 22px 4px 8px;
+    font-size: 16px; font-weight: 500; margin: 22px 4px 8px;
 }
 .notif-row {
     display: flex; align-items: stretch; border-radius: 12px;
@@ -980,7 +993,7 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
     width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
     background: var(--yt-surface-2); color: var(--yt-muted); margin-bottom: 10px;
 }
-.notif-empty h2 { font-size: 20px; font-weight: 600; margin: 0; }
+.notif-empty h2 { font-size: 20px; font-weight: 500; margin: 0; }
 .notif-empty p { color: var(--yt-muted); font-size: 14px; margin: 0; max-width: 420px; line-height: 20px; }
 .notif-empty-cta { margin-top: 14px; text-decoration: none; }
 .notif-sheet { display: flex; flex-direction: column; }
@@ -1011,11 +1024,14 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
 .cam-card { min-width: 0; transition: transform .18s ease; }
 .cam-thumb {
     position: relative; aspect-ratio: 16/9; overflow: hidden;
+    /* Tahan untuk pratinjau: scroll vertikal tetap jalan, callout HP mati. */
+    touch-action: pan-y; -webkit-touch-callout: none; user-select: none;
     background: var(--yt-surface-2); display: grid; place-items: center; flex-shrink: 0;
     transition: box-shadow .18s ease;
 }
 .cam-thumb-img {
     position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    -webkit-user-drag: none;
     transition: transform .25s ease;
 }
 .cam-preview-video {
@@ -1038,7 +1054,7 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
     background: rgba(0, 0, 0, 0.72);
     color: #fff;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1;
     padding: 4px 6px;
     border-radius: 4px;
@@ -1258,13 +1274,13 @@ html, body, .yt-main, .yt-main > main {
 /* Sheet Filter: seksi berlabel, chip wrap, select provinsi/wilayah. */
 .filter-sheet { display: grid; gap: 20px; padding: 4px 4px 12px; }
 .filter-sheet section { display: grid; gap: 10px; }
-.filter-sheet h3 { font-size: 15px; font-weight: 600; margin: 0; }
+.filter-sheet h3 { font-size: 16px; font-weight: 500; line-height: 22px; margin: 0; }
 .filter-chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
 .yt-select {
     width: 100%; height: 42px; box-sizing: border-box;
     background: var(--yt-surface); color: var(--yt-text);
     border: 1px solid var(--yt-border); border-radius: 10px;
-    padding: 0 12px; font-size: 15px; font-family: inherit; outline: none;
+    padding: 0 12px; font-size: 14px; font-family: inherit; outline: none;
 }
 .yt-select:focus { border-color: var(--yt-blue); }
 .filter-toggle-row {
@@ -1273,9 +1289,9 @@ html, body, .yt-main, .yt-main > main {
     background: transparent; border: 0; color: var(--yt-text);
     font-family: inherit; padding: 2px 0; white-space: normal;
 }
-.filter-toggle-row strong { display: block; font-size: 15px; font-weight: 600; }
-.filter-toggle-row small { display: block; font-size: 13px; color: var(--yt-muted); margin-top: 2px; }
-.filter-apply { background: var(--yt-text); color: var(--yt-bg); font-weight: 600; }
+.filter-toggle-row strong { display: block; font-size: 14px; font-weight: 500; line-height: 20px; }
+.filter-toggle-row small { display: block; font-size: 12px; line-height: 17px; color: var(--yt-muted); margin-top: 2px; }
+.filter-apply { background: var(--yt-text); color: var(--yt-bg); font-weight: 500; }
 .filter-apply:hover { background: var(--yt-text); opacity: .88; }
 
 /* Explore: judul, pencarian + urutan, ringkasan, grid wilayah. */
@@ -1299,7 +1315,7 @@ html, body, .yt-main, .yt-main > main {
 .explore-search:focus-within { border-color: var(--yt-blue); background: var(--yt-bg); }
 .explore-search input {
     flex: 1; min-width: 0; background: transparent; border: 0; outline: none;
-    color: var(--yt-text); font-size: 15px; font-family: inherit; height: 100%;
+    color: var(--yt-text); font-size: 16px; font-family: inherit; height: 100%;
 }
 .explore-search input::placeholder { color: var(--yt-muted); }
 .explore-search button {
@@ -1312,13 +1328,17 @@ html, body, .yt-main, .yt-main > main {
 .explore-summary { color: var(--yt-muted); font-size: 13px; margin: 12px 0 16px; }
 @media (max-width: 760px) {
     .explore-grid { gap: 20px 8px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+    .explore-title, .filter-heading { font-size: 18px; line-height: 24px; }
+    /* Kartu Beranda mobile ala YouTube: judul 15/20, meta 12/17. */
+    .cam-card-title { font-size: 15px; line-height: 20px; }
+    .cam-card-meta { font-size: 12px; line-height: 17px; }
 }
 
 /* Keadaan kosong bersama (Beranda, Explore, Search). */
 .empty-state {
     display: flex; flex-direction: column; align-items: center; gap: 12px;
     text-align: center; padding: 48px var(--yt-gutter);
-    color: var(--yt-muted); font-size: 15px; line-height: 22px;
+    color: var(--yt-muted); font-size: 14px; line-height: 20px;
 }
 .empty-state p { margin: 0; max-width: 440px; }
 

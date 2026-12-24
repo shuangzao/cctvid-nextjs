@@ -5,7 +5,7 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { useToast } from '@astryxdesign/core/Toast';
 import Link from 'next/link';
-import { Bookmark, Flag, Share2, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react';
+import { Bookmark, Flag, Share2, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CameraRow } from '../components/CameraCard';
@@ -127,11 +127,12 @@ export default function Watch({ camera, related, totalCameras }: Props) {
                     <div className="watch-body">
                         <h1 className="watch-title">{camera.nama}</h1>
                         <div className="watch-meta-mobile">
-                            {camera.wilayah}
-                            {' · '}{labelKategori(camera.kategori)}
-                            {status === 'offline' ? ' · Offline' : ' · Live'}
-                            {camera.hasAudio && <span style={{ whiteSpace: 'nowrap' }}>{' · '}<Volume2 size={13} style={{ verticalAlign: -2 }} /> Suara asli</span>}
-                            {' · '}<button onClick={() => setDescOpen(!descOpen)}>{descOpen ? 'tutup' : '...selengkapnya'}</button>
+                            <span className="watch-meta-text">
+                                {camera.wilayah}
+                                {status === 'offline' ? ' · Offline' : ' · Live'}
+                                {camera.hasAudio ? ' · Suara asli' : ''}
+                            </span>
+                            <button onClick={() => setDescOpen(!descOpen)}>{descOpen ? 'tutup' : '...selengkapnya'}</button>
                         </div>
 
                         <div className="watch-channel-row no-scrollbar">
@@ -228,7 +229,7 @@ export default function Watch({ camera, related, totalCameras }: Props) {
             </div>
             <Dialog isOpen={reportOpen} onOpenChange={setReportOpen} width={420}>
                 <div className="studio-dialog studio-dialog-grid">
-                    <h2 style={{ margin: 0, fontSize: 18 }}>Laporkan kamera</h2>
+                    <h2 style={{ margin: 0, fontSize: 16, fontWeight: 500, lineHeight: '22px' }}>Laporkan kamera</h2>
                     <TextArea
                         label="Alasan / detail"
                         value={reportDetail}
@@ -245,7 +246,7 @@ export default function Watch({ camera, related, totalCameras }: Props) {
                 sehingga isi pendek menyisakan ruang kosong besar di bawah. */}
             <BottomSheet isOpen={saveOpen} onOpenChange={setSaveOpen} label="Simpan kamera" height="hug">
                 <div className="studio-dialog studio-dialog-grid">
-                    <h2 style={{ margin: 0, fontSize: 18 }}>Simpan kamera</h2>
+                    <h2 style={{ margin: 0, fontSize: 16, fontWeight: 500, lineHeight: '22px' }}>Simpan kamera</h2>
                     <Button
                         variant="primary"
                         size="md"

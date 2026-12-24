@@ -105,7 +105,7 @@ export default function AuthButton() {
                     }}
                 >
                     <div style={{ padding: '6px 10px 10px', borderBottom: '1px solid var(--yt-border)' }}>
-                        <div style={{ fontWeight: 600, fontSize: 15, lineHeight: '20px' }}>{name}</div>
+                        <div style={{ fontWeight: 500, fontSize: 16, lineHeight: '22px' }}>{name}</div>
                         {user.username && (
                             <div style={{ color: 'var(--yt-muted)', fontSize: 13 }}>@{user.username}</div>
                         )}

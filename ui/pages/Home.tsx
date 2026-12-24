@@ -539,7 +539,7 @@ export default function Home({
                         Hapus lokasi ({location.wilayah})
                     </button>
                 )}
-                <p style={{ fontWeight: 600, fontSize: 14, margin: '8px 4px' }}>Atau pilih wilayah manual</p>
+                <p style={{ fontWeight: 500, fontSize: 14, margin: '8px 4px' }}>Atau pilih wilayah manual</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '0 4px 8px' }}>
                     {wilayah
                         .filter((item) => !item.nama.startsWith('Tol '))

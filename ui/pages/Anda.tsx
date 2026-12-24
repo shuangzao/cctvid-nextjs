@@ -87,7 +87,7 @@ export default function Anda({ totalCameras }: { totalCameras: number }) {
         empty: string,
     ) => (
         <section style={{ marginTop: 32 }}>
-            <h2 style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 18, margin: '0 0 16px' }}>
+            <h2 style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, fontWeight: 700, lineHeight: '22px', margin: '0 0 16px' }}>
                 {icon} {title}
                 {rows && rows.length > 0 && (
                     <span style={{ color: 'var(--yt-muted)', fontSize: 13, fontWeight: 400 }}>{rows.length} kamera</span>
@@ -134,7 +134,7 @@ export default function Anda({ totalCameras }: { totalCameras: number }) {
                         <CircleUserRound size={64} strokeWidth={1.2} color="var(--yt-muted)" />
                     )}
                     <div style={{ minWidth: 0 }}>
-                        <h1 style={{ fontSize: 24, margin: 0 }}>
+                        <h1 style={{ fontSize: 20, fontWeight: 700, lineHeight: '28px', margin: 0 }}>
                             {user ? (user.displayName || user.username || 'Anda') : 'Anda'}
                         </h1>
                         {authStatus === 'loading' && !user ? (
@@ -160,7 +160,7 @@ export default function Anda({ totalCameras }: { totalCameras: number }) {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 24, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 14, fontWeight: 600, marginRight: 4 }}>Tema</span>
+                    <span style={{ fontSize: 14, fontWeight: 500, marginRight: 4 }}>Tema</span>
                     {themeOptions.map((option) => (
                         <button
                             key={option.key}

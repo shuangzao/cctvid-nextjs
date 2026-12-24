@@ -224,7 +224,7 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
                     >
                         <Play size={13} color="#fff" fill="#fff" />
                     </span>
-                    <span style={{ fontWeight: 700, fontSize: 18, letterSpacing: -0.8, whiteSpace: 'nowrap' }}>
+                    <span style={{ fontWeight: 700, fontSize: 18, letterSpacing: -0.4, whiteSpace: 'nowrap' }}>
                         CCTV<span style={{ fontWeight: 400 }}>ID</span>
                     </span>
                     <sup style={{ fontSize: 10, color: 'var(--yt-muted)', marginLeft: 1 }}>ID</sup>

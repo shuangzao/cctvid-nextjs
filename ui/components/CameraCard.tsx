@@ -34,10 +34,11 @@ function HoverPreview({ camera }: { camera: Camera }) {
         if (!video) return;
         let hls: { destroy: () => void } | null = null;
         let cancelled = false;
-        const directOk = camera.cors === '*' && !/bantulkab/i.test(camera.url);
+        const directOk = camera.cors === '*' && !camera.sesi && !/bantulkab/i.test(camera.url);
+        const sesi = camera.sesi ? `sesi=${encodeURIComponent(camera.id)}&` : '';
         const src = directOk
             ? camera.url
-            : `/api/proxy?url=${encodeURIComponent(camera.url)}`;
+            : `/api/proxy?${sesi}url=${encodeURIComponent(camera.url)}`;
         const isMp4 = camera.streamType === 'mp4' || /\.mp4($|\?)/i.test(camera.url);
         if (isMp4) {
             video.src = src;
@@ -113,9 +114,8 @@ function Thumb({
             setSrc(`/api/thumb?id=${encodeURIComponent(camera.id)}`);
         }
     }, [camera.id, src]);
-    const slowOrigin = /cctvjss\.jogjakota\.go\.id/i.test(camera.url);
-    const isAudio = camera.streamType === 'audio' || camera.streamType === 'mp3';
-    const canPreview = preview && status === 'online' && !camera.sesi && !slowOrigin && !isAudio;
+    const isAudio = camera.streamType === 'audio' || camera.streamType === 'mp3' || camera.radio;
+    const canPreview = preview && status !== 'offline' && !isAudio;
     return (
         <div className="cam-thumb" style={{ borderRadius: radius }} aria-busy={!loaded}>
             {!loaded && (
@@ -128,6 +128,7 @@ function Thumb({
                 src={src}
                 alt=""
                 loading="lazy"
+                draggable={false}
                 onLoad={() => setLoaded(true)}
                 onError={() => {
                     setLoaded(false);
@@ -151,6 +152,85 @@ function Thumb({
             )}
         </div>
     );
+}
+
+
+/** Satu pratinjau saja dalam satu waktu (ala YouTube): kartu lain berhenti. */
+let activePreviewId: string | null = null;
+const previewListeners = new Set<() => void>();
+function claimPreview(id: string | null) {
+    activePreviewId = id;
+    previewListeners.forEach((fn) => fn());
+}
+
+/**
+ * Pratinjau langsung ala YouTube:
+ * - desktop: hover pointer halus ±700 ms;
+ * - HP: tahan thumbnail ±450 ms (getar halus), lepas = berhenti,
+ *   geser/scroll membatalkan, klik sesudah tahan tidak membuka Watch;
+ * - keyboard: fokus ±700 ms.
+ */
+function useLivePreview(camera: Camera) {
+    const [preview, setPreview] = useState(false);
+    const timer = useRef(0);
+    const startPos = useRef<{ x: number; y: number } | null>(null);
+    const heldRef = useRef(false);
+    const suppressClick = useRef(false);
+
+    const stop = () => {
+        window.clearTimeout(timer.current);
+        heldRef.current = false;
+        setPreview(false);
+        if (activePreviewId === camera.id) claimPreview(null);
+    };
+    const start = (delay: number, vibrate = false) => {
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => {
+            heldRef.current = true;
+            suppressClick.current = true;
+            claimPreview(camera.id);
+            setPreview(true);
+            if (vibrate) navigator.vibrate?.(10);
+        }, delay);
+    };
+    useEffect(() => {
+        const onClaim = () => { if (activePreviewId !== camera.id) setPreview(false); };
+        previewListeners.add(onClaim);
+        return () => {
+            previewListeners.delete(onClaim);
+            window.clearTimeout(timer.current);
+            if (activePreviewId === camera.id) activePreviewId = null;
+        };
+    }, [camera.id]);
+
+    const thumbProps = {
+        onMouseEnter: () => {
+            if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) start(700);
+        },
+        onMouseLeave: stop,
+        onFocus: () => start(700),
+        onBlur: stop,
+        onPointerDown: (e: React.PointerEvent) => {
+            if (e.pointerType === 'mouse') return;
+            startPos.current = { x: e.clientX, y: e.clientY };
+            start(450, true);
+        },
+        onPointerMove: (e: React.PointerEvent) => {
+            const p = startPos.current;
+            if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) stop();
+        },
+        onPointerUp: () => { if (heldRef.current) stop(); else window.clearTimeout(timer.current); },
+        onPointerCancel: stop,
+        onContextMenu: (e: React.MouseEvent) => { if (heldRef.current || suppressClick.current) e.preventDefault(); },
+        onClickCapture: (e: React.MouseEvent) => {
+            if (suppressClick.current) {
+                e.preventDefault();
+                e.stopPropagation();
+                suppressClick.current = false;
+            }
+        },
+    };
+    return { preview, thumbProps };
 }
 
 /** Menu ⋮ kartu ala YouTube: simpan, bagikan, buka. */
@@ -255,31 +335,17 @@ function CardMenu({ camera }: { camera: Camera }) {
 
 function CameraCard({ camera, statusMap }: { camera: Camera; statusMap: Record<string, StatusEntry> }) {
     const status = statusOf(camera, statusMap);
-    const [hover, setHover] = useState(false);
-    const timer = useRef(0);
-
-    const enter = () => {
-        // Hanya pointer halus (mouse): di HP sentuhan tidak memicu pratinjau.
-        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => setHover(true), 700);
-    };
-    const leave = () => {
-        window.clearTimeout(timer.current);
-        setHover(false);
-    };
-    useEffect(() => () => window.clearTimeout(timer.current), []);
+    const { preview, thumbProps } = useLivePreview(camera);
 
     return (
         <motion.div
             className="cam-card"
             whileTap={{ scale: 0.99 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            onMouseEnter={enter}
-            onMouseLeave={leave}
         >
-            <Link href={`/watch/${camera.id}`} className="cam-card-thumb" style={{ display: 'block' }}>
-                <Thumb camera={camera} status={status} preview={hover} />
+            <Link href={`/watch/${camera.id}`} className="cam-card-thumb" style={{ display: 'block' }}
+                aria-label={`Tonton ${camera.nama} (tahan untuk pratinjau)`} {...thumbProps}>
+                <Thumb camera={camera} status={status} preview={preview} />
             </Link>
             <div className="cam-card-text" style={{ display: 'flex', gap: 12, paddingTop: 12 }}>
                 <ChannelAvatar name={camera.wilayah} size={36} src={camera.channelAvatarUrl} />
@@ -300,11 +366,13 @@ function CameraCard({ camera, statusMap }: { camera: Camera; statusMap: Record<s
 
 export function CameraRow({ camera, statusMap }: { camera: Camera; statusMap: Record<string, StatusEntry> }) {
     const status = statusOf(camera, statusMap);
+    const { preview, thumbProps } = useLivePreview(camera);
     return (
         <div className="cam-row-wrap">
-            <Link href={`/watch/${camera.id}`} className="cam-row" style={{ display: 'block', minWidth: 0, flexShrink: 0 }}>
+            <Link href={`/watch/${camera.id}`} className="cam-row" style={{ display: 'block', minWidth: 0, flexShrink: 0 }}
+                aria-label={`Tonton ${camera.nama} (tahan untuk pratinjau)`} {...thumbProps}>
                 <div className="cam-row-thumb" style={{ width: 168, flexShrink: 0 }}>
-                    <Thumb camera={camera} status={status} radius={8} />
+                    <Thumb camera={camera} status={status} radius={8} preview={preview} />
                 </div>
             </Link>
             <div className="cam-row-text" style={{ minWidth: 0, flex: 1, paddingTop: 1 }}>

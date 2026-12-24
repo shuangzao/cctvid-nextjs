@@ -91,7 +91,7 @@ export default function Comments({ cameraId }: { cameraId: string }) {
 
     return (
         <section aria-label="Komentar" style={{ marginTop: 28 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px' }}>
+            <h2 style={{ fontSize: 16, fontWeight: 700, lineHeight: '22px', margin: '0 0 16px' }}>
                 Komentar
                 {comments !== null && comments.length > 0 && (
                     <span style={{ color: 'var(--yt-muted)', fontWeight: 400, marginLeft: 8 }}>
