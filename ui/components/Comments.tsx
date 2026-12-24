@@ -11,6 +11,7 @@ import { isSupabaseConfigured } from '../lib/supabase';
 import { timeAgo } from '../lib/types';
 import { useAuthStore } from '../stores/auth';
 import ChannelAvatar from './ChannelAvatar';
+import { CommentSkeleton } from './Skeletons';
 
 /**
  * Komentar per kamera (Supabase). Baca publik; menulis & menghapus
@@ -182,7 +183,7 @@ export default function Comments({ cameraId }: { cameraId: string }) {
             ) : null}
 
             {comments === null ? (
-                <p style={{ color: 'var(--yt-muted)', fontSize: 14, margin: 0 }}>Memuat komentar…</p>
+                <CommentSkeleton count={4} />
             ) : loadError ? (
                 <p style={{ color: 'var(--yt-muted)', fontSize: 14, margin: 0 }}>
                     Komentar gagal dimuat.{' '}

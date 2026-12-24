@@ -3,7 +3,7 @@ import { Bookmark, CircleUserRound, Github, History, Moon, Sun, MonitorSmartphon
 import { useCallback, useEffect, useState } from 'react';
 import CameraCard from '../components/CameraCard';
 import ChannelAvatar from '../components/ChannelAvatar';
-import { VideoGridSkeleton } from '../components/Skeletons';
+import { Skel, VideoGridSkeleton } from '../components/Skeletons';
 import { useStatusMap } from '../components/status';
 import AppLayout from '../layouts/AppLayout';
 import {
@@ -128,6 +128,8 @@ export default function Anda({ totalCameras }: { totalCameras: number }) {
                         />
                     ) : user ? (
                         <ChannelAvatar name={user.displayName || user.username || 'Anda'} size={64} />
+                    ) : authStatus === 'loading' ? (
+                        <Skel h={64} w="64px" radius={32} />
                     ) : (
                         <CircleUserRound size={64} strokeWidth={1.2} color="var(--yt-muted)" />
                     )}
@@ -135,6 +137,12 @@ export default function Anda({ totalCameras }: { totalCameras: number }) {
                         <h1 style={{ fontSize: 24, margin: 0 }}>
                             {user ? (user.displayName || user.username || 'Anda') : 'Anda'}
                         </h1>
+                        {authStatus === 'loading' && !user ? (
+                            <div aria-busy="true" aria-label="Memuat akun" style={{ display: 'grid', gap: 7, marginTop: 8 }}>
+                                <Skel h={14} w="min(360px, 72vw)" radius={4} />
+                                <Skel h={14} w="min(260px, 54vw)" radius={4} />
+                            </div>
+                        ) : (
                         <p style={{ color: 'var(--yt-muted)', fontSize: 14, margin: '4px 0 0' }}>
                             {user
                                 ? `${user.username ? `@${user.username} · ` : ''}Tonton Nanti dan riwayat tersinkron akun GitHub ini.`
@@ -142,6 +150,7 @@ export default function Anda({ totalCameras }: { totalCameras: number }) {
                                     ? 'Masuk dengan GitHub agar simpanan dan riwayat tersinkron antarperangkat.'
                                     : 'Tanpa login — simpanan dan riwayat hanya tersimpan di perangkat ini.'}
                         </p>
+                        )}
                     </div>
                     {isSupabaseConfigured && authStatus === 'signed-out' && (
                         <button type="button" className="yt-pill" onClick={() => void signInWithGitHub()}>

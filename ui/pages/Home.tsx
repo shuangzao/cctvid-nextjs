@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, MapPin, Navigation, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import Sheet from '../components/Sheet';
 import CameraCard from '../components/CameraCard';
-import { VideoGridSkeleton } from '../components/Skeletons';
+import { FilterSummarySkeleton, Skel, VideoGridSkeleton } from '../components/Skeletons';
 import { useStatusMap } from '../components/status';
 import AppLayout from '../layouts/AppLayout';
 import {
@@ -245,12 +245,15 @@ export default function Home({
 
     // Hitungan 0 disembunyikan: snapshot status bisa belum terisi, chip
     // "Online 0" menyesatkan seolah tidak ada kamera online sama sekali.
-    const chipCount = (key: string) => (typeof counts[key] === 'number' && counts[key] > 0 ? ` ${fmt(counts[key])}` : '');
+    const chipCount = (key: string) => {
+        if (loading) return <Skel h={12} w="28px" radius={4} />;
+        return typeof counts[key] === 'number' && counts[key] > 0 ? ` ${fmt(counts[key])}` : '';
+    };
 
     return (
         <AppLayout totalCameras={totalCamerasHome}>
             <div className="chip-bar">
-                <div className="chip-row no-scrollbar" role="group" aria-label="Filter kamera">
+                <div className="chip-row no-scrollbar" role="group" aria-label="Filter kamera" aria-busy={loading}>
                     <button
                         type="button"
                         className={`yt-chip${activeCount > 0 ? ' active' : ''}`}
@@ -267,7 +270,9 @@ export default function Home({
                         onClick={() => setLocationSheet(true)}
                     >
                         <MapPin size={15} />
-                        {location ? `Dekat ${location.wilayah}` : 'Dekatmu'}
+                        {locationBusy
+                            ? <Skel h={13} w="92px" radius={4} />
+                            : location ? `Dekat ${location.wilayah}` : 'Dekatmu'}
                     </button>
                     <button
                         type="button"
@@ -311,11 +316,11 @@ export default function Home({
             <div className="page-gutter filter-summary">
                 {heading && <h1 className="filter-heading">{heading}</h1>}
                 <div className="filter-summary-row" aria-live="polite">
-                    <span className="filter-total">
-                        {loading
-                            ? 'Memuat…'
-                            : `${fmt(total)} kamera${activeCount > 0 ? ` dari ${fmt(totalCamerasHome)}` : ''}`}
-                    </span>
+                    {loading ? <FilterSummarySkeleton /> : (
+                        <span className="filter-total">
+                            {`${fmt(total)} kamera${activeCount > 0 ? ` dari ${fmt(totalCamerasHome)}` : ''}`}
+                        </span>
+                    )}
                     {summaryParts.map((part) => (
                         <button
                             key={part.key}
@@ -370,7 +375,9 @@ export default function Home({
                             disabled={loadingMore}
                             onClick={() => void fetchPage(filters, nextOffset, true)}
                         >
-                            {loadingMore ? 'Memuat…' : `Muat lagi (${fmt(total - nextOffset)} tersisa)`}
+                            {loadingMore
+                                ? <Skel h={14} w="132px" radius={4} />
+                                : `Muat lagi (${fmt(total - nextOffset)} tersisa)`}
                         </button>
                     </div>
                 )}
@@ -396,7 +403,9 @@ export default function Home({
                             className="yt-pill filter-apply"
                             onClick={() => setFilterSheet(false)}
                         >
-                            {loading ? 'Memuat…' : `Lihat ${fmt(total)} kamera`}
+                            {loading
+                                ? <Skel h={14} w="124px" radius={4} />
+                                : `Lihat ${fmt(total)} kamera`}
                         </button>
                     </>
                 )}

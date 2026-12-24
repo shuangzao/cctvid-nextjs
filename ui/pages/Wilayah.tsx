@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Compass, RotateCcw, Search, X } from 'lucide-react';
 import ChannelAvatar from '../components/ChannelAvatar';
+import { WilayahGridSkeleton } from '../components/Skeletons';
 import AppLayout from '../layouts/AppLayout';
 import { PROVINSI_JAWA, SCOPE_WILAYAH } from '../lib/provinsi';
 
@@ -19,6 +20,7 @@ export default function Wilayah({ wilayah, totalCameras }: Props) {
     const [provinsi, setProvinsi] = useState<string | null>(null);
     const [query, setQuery] = useState('');
     const [sort, setSort] = useState<SortKey>('terbanyak');
+    const [filterPending, startFilterTransition] = useTransition();
     const hydrated = useRef(false);
 
     // Provinsi diturunkan dari data, bukan daftar hardcode: provinsi baru di
@@ -77,7 +79,7 @@ export default function Wilayah({ wilayah, totalCameras }: Props) {
 
     const shownKamera = shown.reduce((sum, w) => sum + w.jumlah, 0);
     const filtered = provinsi !== null || query.trim() !== '';
-    const reset = () => { setProvinsi(null); setQuery(''); };
+    const reset = () => startFilterTransition(() => { setProvinsi(null); setQuery(''); });
 
     const homeHref = (w: WilayahItem) => {
         const params = new URLSearchParams({ wilayah: w.nama });
@@ -112,12 +114,12 @@ export default function Wilayah({ wilayah, totalCameras }: Props) {
                     <div className="explore-sort" role="group" aria-label="Urutan wilayah">
                         <button type="button" aria-pressed={sort === 'terbanyak'}
                             className={`yt-chip${sort === 'terbanyak' ? ' active' : ''}`}
-                            onClick={() => setSort('terbanyak')}>
+                            onClick={() => startFilterTransition(() => setSort('terbanyak'))}>
                             Terbanyak
                         </button>
                         <button type="button" aria-pressed={sort === 'az'}
                             className={`yt-chip${sort === 'az' ? ' active' : ''}`}
-                            onClick={() => setSort('az')}>
+                            onClick={() => startFilterTransition(() => setSort('az'))}>
                             A–Z
                         </button>
                     </div>
@@ -129,7 +131,7 @@ export default function Wilayah({ wilayah, totalCameras }: Props) {
                         aria-pressed={provinsi === null}
                         aria-label={`Semua provinsi, ${fmt(totalCameras)} kamera di ${wilayah.length} wilayah`}
                         className={`yt-chip${provinsi === null ? ' active' : ''}`}
-                        onClick={() => setProvinsi(null)}
+                        onClick={() => startFilterTransition(() => setProvinsi(null))}
                     >
                         Semua <span className="chip-count">{fmt(totalCameras)}</span>
                     </button>
@@ -141,7 +143,7 @@ export default function Wilayah({ wilayah, totalCameras }: Props) {
                             aria-label={`${prov.nama === LAINNYA ? 'Lainnya' : prov.nama}, ${fmt(prov.kamera)} kamera di ${prov.wilayah} wilayah`}
                             title={`${fmt(prov.kamera)} kamera · ${prov.wilayah} wilayah`}
                             className={`yt-chip${provinsi === prov.nama ? ' active' : ''}`}
-                            onClick={() => setProvinsi(provinsi === prov.nama ? null : prov.nama)}
+                            onClick={() => startFilterTransition(() => setProvinsi(provinsi === prov.nama ? null : prov.nama))}
                         >
                             {prov.nama === LAINNYA ? 'Lainnya' : prov.nama}
                             <span className="chip-count">{fmt(prov.kamera)}</span>
@@ -155,7 +157,9 @@ export default function Wilayah({ wilayah, totalCameras }: Props) {
                     {query.trim() && ` · “${query.trim()}”`}
                 </p>
 
-                {shown.length === 0 ? (
+                {filterPending ? (
+                    <WilayahGridSkeleton />
+                ) : shown.length === 0 ? (
                     <div className="empty-state">
                         <Compass size={40} color="var(--yt-muted)" />
                         <p>
@@ -190,7 +194,7 @@ export default function Wilayah({ wilayah, totalCameras }: Props) {
                         ))}
                     </div>
                 )}
-                {filtered && shown.length > 0 && (
+                {!filterPending && filtered && shown.length > 0 && (
                     <div style={{ textAlign: 'center', paddingTop: 28 }}>
                         <button type="button" className="yt-pill" onClick={reset}>
                             <RotateCcw size={15} /> Tampilkan semua wilayah

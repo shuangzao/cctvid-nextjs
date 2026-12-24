@@ -30,6 +30,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { setAmbienceVolume, startAmbience, stopAmbience } from '../lib/ambience';
 import type { Camera } from '../lib/types';
 import { usePlayerStore } from '../stores/player';
+import { PlayerSkeleton } from './Skeletons';
 
 type Route = 'direct' | 'vercel' | 'worker';
 
@@ -1221,6 +1222,7 @@ export default function Player({ camera }: { camera: Camera }) {
                     <div className="yt-player-title">{camera.nama}</div>
                     <div className="yt-player-subtitle">{camera.wilayah} · Langsung</div>
                 </div>
+                {state === 'loading' && <PlayerSkeleton />}
                 {state === 'loading' && (
                     <div className="yt-player-overlay">
                         <div className="spinner" />

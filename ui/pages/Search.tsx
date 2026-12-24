@@ -1,6 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { CameraRow } from '../components/CameraCard';
+import { CameraListSkeleton } from '../components/Skeletons';
 import { useStatusMap } from '../components/status';
 import AppLayout from '../layouts/AppLayout';
 import type { Camera } from '../lib/types';
@@ -19,6 +20,7 @@ const FILTERS = [
 export default function Search({ query, cameras, totalCameras }: Props) {
     const statusMap = useStatusMap();
     const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('semua');
+    const [filterPending, startFilterTransition] = useTransition();
     const shown = cameras.filter((camera) =>
         filter === 'semua'
         || (filter === 'suara' && camera.hasAudio)
@@ -30,12 +32,14 @@ export default function Search({ query, cameras, totalCameras }: Props) {
             <div className="search-results">
                 <div className="watch-rail-chips no-scrollbar" role="group" aria-label="Filter hasil pencarian">
                     {FILTERS.map(([key, label]) => (
-                        <button key={key} type="button" onClick={() => setFilter(key)}
+                        <button key={key} type="button" onClick={() => startFilterTransition(() => setFilter(key))}
                             aria-pressed={filter === key}
                             className={`yt-chip${filter === key ? ' active' : ''}`}>{label}</button>
                     ))}
                 </div>
-                {shown.length === 0 ? (
+                {filterPending ? (
+                    <CameraListSkeleton count={8} wide />
+                ) : shown.length === 0 ? (
                     <div className="empty-state">
                         <p>
                             <strong style={{ color: 'var(--yt-text)' }}>

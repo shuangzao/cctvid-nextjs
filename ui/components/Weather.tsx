@@ -1,6 +1,7 @@
 'use client';
 import { Cloud, CloudLightning, CloudRain, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { WeatherSkeleton } from './Skeletons';
 
 interface WeatherData {
     wilayah: string;
@@ -15,6 +16,7 @@ interface WeatherData {
 
 export default function Weather({ wilayah }: { wilayah: string }) {
     const [weather, setWeather] = useState<WeatherData | null>(null);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         let alive = true;
@@ -23,11 +25,12 @@ export default function Weather({ wilayah }: { wilayah: string }) {
             .then((data) => {
                 if (alive && data.ok) setWeather(data.weather);
             })
-            .catch(() => undefined);
+            .catch(() => undefined)
+            .finally(() => { if (alive) setLoading(false); });
         return () => { alive = false; };
     }, [wilayah]);
 
-    if (!weather) return null;
+    if (!weather) return loading ? <WeatherSkeleton /> : null;
     const Icon = weather.kondisi.includes('petir')
         ? CloudLightning
         : weather.kondisi.includes('Hujan') || weather.kondisi.includes('Gerimis')

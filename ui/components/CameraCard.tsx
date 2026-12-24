@@ -11,6 +11,7 @@ import { api, copyText, labelKategori } from '../lib/types';
 import { useAuthStore } from '../stores/auth';
 import ChannelAvatar from './ChannelAvatar';
 import Sheet from './Sheet';
+import { Skel } from './Skeletons';
 import { statusOf } from './status';
 
 function metaLabel(camera: Camera, status: string): string {
@@ -101,11 +102,14 @@ function Thumb({
     preview?: boolean;
 }) {
     const [src, setSrc] = useState(`https://media.invitnesia.com/thumbs/${camera.id}.jpg`);
+    const [loaded, setLoaded] = useState(false);
     const imgRef = useRef<HTMLImageElement>(null);
     useEffect(() => {
         // Error 404 bisa terjadi sebelum hydration: cek manual.
         const img = imgRef.current;
+        if (img && img.complete && img.naturalWidth > 0) setLoaded(true);
         if (img && img.complete && img.naturalWidth === 0 && !src.startsWith('/api/thumb')) {
+            setLoaded(false);
             setSrc(`/api/thumb?id=${encodeURIComponent(camera.id)}`);
         }
     }, [camera.id, src]);
@@ -113,13 +117,20 @@ function Thumb({
     const isAudio = camera.streamType === 'audio' || camera.streamType === 'mp3';
     const canPreview = preview && status === 'online' && !camera.sesi && !slowOrigin && !isAudio;
     return (
-        <div className="cam-thumb" style={{ borderRadius: radius }}>
+        <div className="cam-thumb" style={{ borderRadius: radius }} aria-busy={!loaded}>
+            {!loaded && (
+                <span aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
+                    <Skel h={999} radius={0} />
+                </span>
+            )}
             <img
                 ref={imgRef}
                 src={src}
                 alt=""
                 loading="lazy"
+                onLoad={() => setLoaded(true)}
                 onError={() => {
+                    setLoaded(false);
                     // Thumbnail di storage Cloudflare (media.invitnesia.com) belum ada:
                     // jatuh ke placeholder bermerek dari Vercel Function,
                     // tidak pernah kotak kosong.
@@ -127,7 +138,7 @@ function Thumb({
                     if (src !== fallback) setSrc(fallback);
                 }}
                 className="cam-thumb-img"
-                style={{ opacity: status === 'offline' ? 0.5 : 1 }}
+                style={{ opacity: loaded ? (status === 'offline' ? 0.5 : 1) : 0 }}
             />
             {canPreview && <HoverPreview camera={camera} />}
             {status !== 'offline' && <span className="cam-live-badge">LIVE</span>}

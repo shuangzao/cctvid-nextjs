@@ -18,6 +18,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import AuthButton from '../components/AuthButton';
 import { startLoadingBar } from '../components/LoadingBar';
 import ChannelAvatar from '../components/ChannelAvatar';
+import { SearchDropdownSkeleton } from '../components/Skeletons';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { Camera } from '../lib/types';
 import { useUiStore } from '../stores/ui';
@@ -327,7 +328,7 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
                             aria-label="Rekomendasi pencarian"
                             className="yt-search-dropdown"
                         >
-                            {searchLoading && results.length === 0 && <div className="yt-search-empty">Mencari…</div>}
+                            {searchLoading && results.length === 0 && <SearchDropdownSkeleton />}
                             {!searchLoading && results.length === 0 && (
                                 <div className="yt-search-empty">Tidak ada kamera cocok untuk “{query.trim()}”</div>
                             )}

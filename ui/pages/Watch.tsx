@@ -6,12 +6,13 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { useToast } from '@astryxdesign/core/Toast';
 import Link from 'next/link';
 import { Bookmark, Flag, Share2, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CameraRow } from '../components/CameraCard';
 import ChannelAvatar from '../components/ChannelAvatar';
 import Comments from '../components/Comments';
 import Player from '../components/Player';
+import { CameraListSkeleton } from '../components/Skeletons';
 import Weather from '../components/Weather';
 import { statusOf, useStatusMap } from '../components/status';
 import AppLayout from '../layouts/AppLayout';
@@ -51,6 +52,7 @@ export default function Watch({ camera, related, totalCameras }: Props) {
     const [descOpen, setDescOpen] = useState(false);
     const [reportDetail, setReportDetail] = useState('');
     const [railFilter, setRailFilter] = useState<'semua' | 'wilayah' | 'suara' | 'kategori'>('semua');
+    const [railPending, startRailTransition] = useTransition();
 
     // Mode lokal: keadaan awal dari perangkat ini + catat riwayat lokal.
     useEffect(() => {
@@ -206,10 +208,11 @@ export default function Watch({ camera, related, totalCameras }: Props) {
                             ['suara', 'Ada suara'],
                             ['kategori', labelKategori(camera.kategori)],
                         ] as const).map(([key, label]) => (
-                            <button key={key} type="button" onClick={() => setRailFilter(key)}
+                            <button key={key} type="button" onClick={() => startRailTransition(() => setRailFilter(key))}
                                 className={`yt-chip${railFilter === key ? ' active' : ''}`}>{label}</button>
                         ))}
                     </div>
+                    {railPending ? <CameraListSkeleton count={8} /> : (
                     <div className="watch-rail-list">
                         {related
                             .filter((item) => railFilter === 'semua'
@@ -220,6 +223,7 @@ export default function Watch({ camera, related, totalCameras }: Props) {
                             <CameraRow key={item.id} camera={item} statusMap={statusMap} />
                         ))}
                     </div>
+                    )}
                 </aside>
             </div>
             <Dialog isOpen={reportOpen} onOpenChange={setReportOpen} width={420}>

@@ -70,11 +70,11 @@ button { font-family: inherit; }
 .yt-chip:hover { background: var(--yt-hover); }
 .yt-chip.active { background: var(--yt-text); color: var(--yt-bg); }
 
-/* Explore: chip provinsi satu baris scroll horizontal ala YouTube,
-   menembus gutter halaman agar chip bisa scroll sampai tepi layar. */
+/* Explore: chip provinsi satu baris scroll horizontal ala YouTube.
+   Wrapper halaman full-width; hanya baris chip yang diberi inset teks. */
 .explore-chips {
     display: flex; gap: 8px;
-    margin: 0 calc(-1 * var(--yt-gutter));
+    margin: 0;
     padding: 2px var(--yt-gutter);
     overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
     scroll-padding-inline: var(--yt-gutter);
@@ -188,16 +188,21 @@ button { font-family: inherit; }
 
 /* ===== Watch: pola YouTube persis ===== */
 .watch-grid {
-    max-width: 1754px; margin: 0 auto; padding: 24px var(--yt-gutter) 40px;
+    width: 100%; max-width: none; margin: 0; padding: 0 0 40px; box-sizing: border-box;
     display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr);
 }
 @media (min-width: 1100px) {
     .watch-grid { grid-template-columns: minmax(0, 1fr) 402px; }
     .watch-grid.theater { grid-template-columns: minmax(0, 1fr); max-width: none; padding: 0 0 40px; }
     .watch-grid.theater .watch-primary { max-width: none; }
-    .watch-grid.theater .watch-body, .watch-grid.theater .watch-rail { max-width: 1754px; margin: 0 auto; width: 100%; padding: 0 var(--yt-gutter); box-sizing: border-box; }
+    .watch-grid.theater .watch-body, .watch-grid.theater .watch-rail { max-width: none; margin: 0; width: 100%; box-sizing: border-box; }
     .watch-grid.theater .yt-player { border-radius: 0; max-height: calc(100vh - 56px); }
 }
+.watch-body {
+    padding-left: var(--yt-gutter); padding-right: var(--yt-gutter);
+    box-sizing: border-box;
+}
+.watch-rail { padding: 24px var(--yt-gutter) 0 0; box-sizing: border-box; }
 .watch-title { font-size: 20px; font-weight: 700; line-height: 28px; margin: 12px 0 8px; }
 .watch-meta-mobile { display: none; }
 .watch-channel-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -517,7 +522,7 @@ button { font-family: inherit; }
 .yt-header-back { display: none; }
 
 @media (max-width: 1099px) and (min-width: 761px) {
-    .watch-grid { padding: 16px 16px 40px; }
+    .watch-grid { padding: 0 0 40px; }
 }
 @media (max-width: 760px) {
     .watch-grid { padding: 0 0 24px; gap: 0; }
@@ -538,14 +543,17 @@ button { font-family: inherit; }
     .watch-desc { display: none; margin-top: 10px; }
     .watch-desc.open { display: block; }
     .watch-comments { margin-top: 14px; }
-    .watch-rail { padding: 16px var(--yt-gutter) 0; }
+    .watch-rail { padding: 16px 0 0; }
+    .watch-rail-chips { padding-left: var(--yt-gutter); padding-right: var(--yt-gutter); }
+    .cam-row-text { padding-left: var(--yt-gutter); padding-right: var(--yt-gutter); }
+    .cam-row-thumb > div { border-radius: 0 !important; }
     .watch-rail-chips { display: flex; }
     .watch-rail-list { gap: 16px; }
     .cam-row-wrap { flex-direction: column; gap: 0; }
     .cam-row { width: 100%; }
     .cam-row-text { width: 100%; box-sizing: border-box; }
     .cam-row-thumb { width: 100% !important; }
-    .cam-row-thumb > div { border-radius: 12px !important; }
+    .cam-row-thumb > div { border-radius: 0 !important; }
     .cam-row-text { padding-top: 10px !important; }
     .cam-row-title { font-size: 15px !important; line-height: 20px !important; }
     .yt-route { display: none; }
@@ -566,12 +574,14 @@ button { font-family: inherit; }
 }
 
 /* Hasil pencarian ala YouTube */
-.search-results { max-width: 1096px; margin: 0 auto; padding: 16px var(--yt-gutter) 40px; box-sizing: border-box; }
+.search-results { width: 100%; max-width: none; margin: 0; padding: 16px 0 40px; box-sizing: border-box; }
+.search-results .watch-rail-chips, .search-results .explore-summary { padding-left: var(--yt-gutter); padding-right: var(--yt-gutter); }
 .search-list { display: grid; gap: 16px; }
+.search-list .cam-row-text { padding-right: var(--yt-gutter); box-sizing: border-box; }
 .search-list .cam-row-thumb { width: 360px !important; }
 .search-list .cam-row-title { font-size: 18px !important; line-height: 24px !important; font-weight: 400; }
 @media (max-width: 760px) {
-    .search-results { padding: 12px var(--yt-gutter) 24px; }
+    .search-results { padding: 12px 0 24px; }
     .search-list { gap: 16px; }
     .search-list .cam-row-thumb { width: 100% !important; }
     .search-list .cam-row-title { font-size: 15px !important; line-height: 20px !important; }
@@ -906,7 +916,7 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
 /* Notifikasi ala YouTube 2026: baris avatar+teks+thumbnail, dot biru
    belum dibaca, grup waktu, chip filter. Semua warna dari variabel tema
    agar light/dark sama-sama benar (sebelumnya hardcode gelap). */
-.notif-page { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+.notif-page { width: 100%; max-width: none; margin: 0; padding: 20px 0 48px; box-sizing: border-box; }
 .notif-head { display: flex; align-items: flex-start; gap: 12px; }
 .notif-title { font-size: 28px; font-weight: 700; margin: 0; line-height: 1.2; }
 .notif-subtitle { color: var(--yt-muted); font-size: 13px; margin: 4px 0 0; }
@@ -987,7 +997,7 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
 }
 .notif-sheet-item:hover { background: var(--yt-surface-2); }
 @media (max-width: 760px) {
-    .notif-page { padding: 14px 8px 40px; }
+    .notif-page { padding: 14px 0 40px; }
     .notif-title { font-size: 24px; }
     .notif-head .yt-chip { padding: 6px 10px; font-size: 13px; }
     .notif-main { gap: 11px; padding: 11px 0 11px 8px; }
@@ -1155,17 +1165,32 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
     .channel-section { padding-top: 18px; padding-bottom: 22px; }
 }
 
-/* ===== Spacing ala YouTube asli (satu sistem untuk semua halaman) =====
-   Gutter 24 desktop / 16 mobile; chip 32px gap 8; grid kartu gap
-   16 kolom / 40 baris desktop, 16 baris mobile (thumbnail full-bleed).
-   Halaman memakai kelas ini, bukan padding inline yang beda-beda. */
+/* ===== Wrapper full ala YouTube (satu sistem untuk semua halaman) =====
+   Wrapper halaman tidak punya margin/padding samping dan tidak dibatasi
+   max-width: media/grid menempel ke tepi area konten. Inset 24 desktop /
+   16 mobile hanya untuk teks, chip, dan kontrol agar tetap terbaca. */
 @media (max-width: 760px) {
     :root { --yt-gutter: 16px; }
 }
-.page-gutter { padding-left: var(--yt-gutter); padding-right: var(--yt-gutter); box-sizing: border-box; }
+html, body, .yt-main, .yt-main > main {
+    width: 100%; max-width: none; margin-left: 0; margin-right: 0;
+    padding-left: 0; padding-right: 0; box-sizing: border-box;
+}
+@media (min-width: 761px) {
+    /* Offset mini-guide desktop, bukan margin wrapper halaman. */
+    .yt-main { width: auto; margin-left: 72px; }
+    .yt-main:has(> main .watch-grid) { margin-left: 0; }
+}
+.page-gutter { padding-left: 0; padding-right: 0; box-sizing: border-box; }
 .page-wrap {
-    max-width: 1754px; margin: 0 auto; width: 100%; box-sizing: border-box;
-    padding: 24px var(--yt-gutter) 40px;
+    max-width: none; margin: 0; width: 100%; box-sizing: border-box;
+    padding: 24px 0 40px;
+}
+.page-wrap > div,
+.page-wrap > section > h2,
+.page-wrap > section > p {
+    padding-left: var(--yt-gutter); padding-right: var(--yt-gutter);
+    box-sizing: border-box;
 }
 @media (max-width: 760px) { .page-wrap { padding-top: 16px; } }
 .yt-footer {
@@ -1186,22 +1211,32 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
 .chip-row .yt-chip { flex-shrink: 0; }
 .yt-chip { height: 32px; padding: 0 12px; box-sizing: border-box; }
 
-/* Grid kartu video (Beranda, Anda, skeleton): sama persis. */
-.home-grid-wrap { padding: 4px var(--yt-gutter) 40px; box-sizing: border-box; }
+/* Grid kartu video (Beranda, Anda, skeleton): wrapper full-bleed. */
+.home-grid-wrap {
+    width: 100%; max-width: none; margin: 0;
+    padding: 4px 0 40px; box-sizing: border-box;
+}
+.cam-card-text { padding-left: 12px; padding-right: 12px; box-sizing: border-box; }
 .video-grid {
     display: grid; gap: 40px 16px;
     grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
 }
 @media (max-width: 760px) {
-    .home-grid-wrap { padding-top: 0; }
+    .home-grid-wrap { padding: 0 0 40px; }
     .video-grid { gap: 16px; }
-    .cam-card-text { padding-top: 10px !important; }
+    .cam-card-text {
+        padding-top: 10px !important;
+        padding-left: var(--yt-gutter); padding-right: var(--yt-gutter);
+    }
+    .cam-card-thumb > div { border-radius: 0 !important; }
 }
 .cam-card-meta { margin-top: 1px; }
 .cam-card-meta:first-of-type { margin-top: 3px; }
 
 /* Ringkasan filter aktif + total hasil, selalu terlihat di bawah chip. */
-.filter-summary { padding-top: 2px; padding-bottom: 14px; }
+.filter-summary {
+    padding: 2px var(--yt-gutter) 14px; box-sizing: border-box;
+}
 .filter-heading {
     font-size: 20px; font-weight: 700; line-height: 28px; margin: 4px 0 2px;
     overflow-wrap: anywhere;
@@ -1244,7 +1279,14 @@ textarea.yt-comment-pill { font-family: inherit; color: var(--yt-text); }
 .filter-apply:hover { background: var(--yt-text); opacity: .88; }
 
 /* Explore: judul, pencarian + urutan, ringkasan, grid wilayah. */
-.explore-page { padding-top: 16px; padding-bottom: 40px; max-width: 1400px; margin: 0 auto; width: 100%; }
+.explore-page {
+    padding: 16px 0 40px; max-width: none; margin: 0; width: 100%;
+    box-sizing: border-box;
+}
+.explore-title, .explore-subtitle, .explore-tools, .explore-summary {
+    padding-left: var(--yt-gutter); padding-right: var(--yt-gutter);
+    box-sizing: border-box;
+}
 .explore-title { font-size: 20px; font-weight: 700; line-height: 28px; margin: 0; }
 .explore-subtitle { color: var(--yt-muted); font-size: 13px; line-height: 18px; margin: 2px 0 16px; }
 .explore-tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }

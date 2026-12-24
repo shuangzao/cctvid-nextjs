@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { useAuthStore } from '../stores/auth';
 import ChannelAvatar from './ChannelAvatar';
+import { AuthSkeleton } from './Skeletons';
 
 /**
  * Tombol akun di header: "Masuk" (GitHub) saat belum login,
@@ -35,8 +36,7 @@ export default function AuthButton() {
     if (!isSupabaseConfigured || status === 'disabled') return null;
 
     if (status === 'loading') {
-        // Penahan tempat seukuran avatar agar header tidak bergeser.
-        return <span aria-hidden style={{ width: 32, height: 32, flexShrink: 0 }} />;
+        return <AuthSkeleton />;
     }
 
     if (status === 'signed-out' || !user) {
