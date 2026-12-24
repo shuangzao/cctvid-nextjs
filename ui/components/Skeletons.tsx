@@ -17,8 +17,10 @@ export const Skel = styled.div<{ h?: number; w?: string; radius?: number }>`
 `;
 
 const Grid = styled.div`
-    display: grid; gap: 28px 16px; padding: 16px;
+    /* Sama persis dengan .video-grid agar tidak ada layout shift. */
+    display: grid; gap: 40px 16px;
     grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    @media (max-width: 760px) { gap: 16px; }
 `;
 const Card = styled.div`
     display: grid; gap: 10px;

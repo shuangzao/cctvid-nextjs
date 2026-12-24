@@ -31,16 +31,19 @@ import { setAmbienceVolume, startAmbience, stopAmbience } from '../lib/ambience'
 import type { Camera } from '../lib/types';
 import { usePlayerStore } from '../stores/player';
 
-type Route = 'direct' | 'worker' | 'proxy';
+type Route = 'direct' | 'vercel' | 'worker';
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 function proxyUrl(camera: Camera, workerUrl: string, route: Route): string {
-    // Jalur proxy utama: Worker Cloudflare (sesi ATCS/Depok diteruskan
-    // Worker ke proxy VPS). Fallback: proxy VPS lokal.
-    const origin = route === 'worker' && workerUrl ? workerUrl : '';
-    const base = `${origin}/proxy/?url=${encodeURIComponent(camera.url)}`;
-    return camera.sesi ? `${base}&sesi=${encodeURIComponent(camera.id)}` : base;
+    // Proxy utama: Vercel Function /api/proxy. Kamera sesi wajib lewat sini
+    // (sesi publik resmi dibuat di Vercel Function, param sesi = id kamera);
+    // Worker Cloudflare hanya fallback untuk kamera non-sesi.
+    if (route === 'vercel') {
+        const sesi = camera.sesi ? `sesi=${encodeURIComponent(camera.id)}&` : '';
+        return `/api/proxy?${sesi}url=${encodeURIComponent(camera.url)}`;
+    }
+    return `${workerUrl}/proxy/?url=${encodeURIComponent(camera.url)}`;
 }
 
 function fmt(sec: number): string {
@@ -77,14 +80,18 @@ export default function Player({ camera }: { camera: Camera }) {
     // Origin lambat terukur (Jogja/Wowza 2026-12-23): playlist ~12 dtk dari
     // jaringan umum, segmen 10 dtk/±4 MB. Jalur direct+Worker membuang
     // ±27 dtk lalu timeout frag 8 dtk membunuh segmen sebelum selesai =
-    // loading terus. Host ini langsung lewat proxy VPS (terukur master
-    // 2,1 dtk, chunklist 1,0 dtk) dengan timeout longgar.
+    // loading terus. Host ini langsung lewat proxy Vercel dengan timeout
+    // longgar, melewati percobaan direct yang membuang waktu.
     const slowOrigin = /cctvjss\.jogjakota\.go\.id/i.test(camera.url);
     // Bantul tercatat CORS * padahal respons tanpa Access-Control-Allow-Origin
     // (terukur 2026-12-23), direct selalu gagal CORS: lewati direct.
     const corsLie = /stream\.bantulkab\.go\.id/i.test(camera.url);
-    const directOk = !camera.sesi && !slowOrigin && !corsLie && (camera.cors === '*' || camera.cors.startsWith('echo'));
-    const [route, setRoute] = useState<Route>(directOk ? 'direct' : workerUrl ? 'worker' : 'proxy');
+    // http:// di halaman https = mixed-content, browser memblokir direct
+    // (5 kamera Serang): wajib lewat proxy, jangan buang satu percobaan.
+    const mixedContent = /^http:/i.test(camera.url);
+    const directOk = !camera.sesi && !slowOrigin && !corsLie && !mixedContent &&
+        (camera.cors === '*' || (camera.cors ?? '').startsWith('echo'));
+    const [route, setRoute] = useState<Route>(directOk ? 'direct' : 'vercel');
     const [quality, setQuality] = useState('');
     const [levels, setLevels] = useState<{ height: number; idx: number }[]>([]);
     const [level, setLevel] = useState(-1);
@@ -196,7 +203,7 @@ export default function Player({ camera }: { camera: Camera }) {
         );
     }, [setAutoMuted]);
 
-    // ---- Muat stream: direct -> Worker -> proxy VPS (logika lama, utuh) ----
+    // ---- Muat stream: direct -> Vercel -> Worker (non-sesi saja) ----
     useEffect(() => {
         try {
             const origin = new URL(camera.url).origin;
@@ -221,19 +228,24 @@ export default function Player({ camera }: { camera: Camera }) {
         pendingBehind.current = Number.isFinite(t) && t > 3 ? t : null;
         let hls: Hls | null = null;
         let cancelled = false;
-        const proxyPlan: Route[] = camera.sesi ? ['proxy'] : workerUrl ? ['worker', 'proxy'] : ['proxy', 'proxy'];
+        const proxyPlan: Route[] = camera.sesi ? ['vercel'] : ['vercel', 'worker'];
         let currentRoute: Route = directOk ? 'direct' : proxyPlan[0];
         let routeStep = 0;
+        // Radio tanpa .m3u8 = stream audio (termasuk mp3 tanpa ekstensi:
+        // arenastreaming/revma/siar); radio .m3u8 tetap HLS. Dulu mp3
+        // tanpa ekstensi lolos sebagai HLS dan audio hanya direct tanpa
+        // fallback proxy bila direct gagal/mixed-content.
         const isAudioStream =
             camera.streamType === 'audio' ||
             camera.streamType === 'mp3' ||
+            (camera.streamType === 'radio' && !/\.m3u8($|\?)/i.test(camera.url)) ||
             /\.(mp3|aac|m4a|ogg)($|\?)/i.test(camera.url);
         const routePlan: Route[] = isAudioStream
-            ? ['direct']
+            ? mixedContent
+                ? proxyPlan
+                : ['direct', ...proxyPlan]
             : slowOrigin
-            ? workerUrl
-                ? ['proxy', 'worker', 'direct']
-                : ['proxy', 'direct']
+            ? ['vercel', 'worker', 'direct']
             : directOk
               ? ['direct', ...proxyPlan]
               : proxyPlan;
@@ -247,10 +259,7 @@ export default function Player({ camera }: { camera: Camera }) {
             currentRoute = nextRoute;
             setRoute(nextRoute);
             const src = nextRoute === 'direct' ? camera.url : proxyUrl(camera, workerUrl, nextRoute);
-            const isAudio =
-                camera.streamType === 'audio' ||
-                camera.streamType === 'mp3' ||
-                /\.(mp3|aac|m4a|ogg)($|\?)/i.test(camera.url);
+            const isAudio = isAudioStream;
             const isMp4 = camera.streamType === 'mp4' || /\.mp4($|\?)/i.test(camera.url);
             if (isMp4 || isAudio) {
                 hls?.destroy();
@@ -274,9 +283,11 @@ export default function Player({ camera }: { camera: Camera }) {
                     capLevelToPlayerSize: false,
                     abrEwmaDefaultEstimate: 20_000_000,
                     manifestLoadingMaxRetry: 1,
-                    manifestLoadingTimeOut: slowOrigin ? 20000 : 8000,
+                    // 8 dtk terlalu ketat untuk origin pemerintah yang
+                    // lambat tapi hidup; 12 dtk + deadline rute 20 dtk.
+                    manifestLoadingTimeOut: camera.sesi ? 40000 : slowOrigin ? 20000 : 12000,
                     levelLoadingMaxRetry: 1,
-                    levelLoadingTimeOut: slowOrigin ? 20000 : 8000,
+                    levelLoadingTimeOut: camera.sesi ? 40000 : slowOrigin ? 20000 : 12000,
                     fragLoadingMaxRetry: 2,
                     // Segmen Jogja 10 dtk/±4 MB butuh ±9 dtk lewat proxy:
                     // timeout 8 dtk = loading terus. Umum 20 dtk, lambat 40 dtk.
@@ -324,6 +335,18 @@ export default function Player({ camera }: { camera: Camera }) {
                     }
                 });
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                // HLS native (Safari): tanpa onerror rute berikutnya
+                // tidak pernah dicoba saat direct/proxy gagal.
+                video.onerror = () => {
+                    if (cancelled) return;
+                    routeStep += 1;
+                    if (routeStep < routePlan.length) {
+                        start(routePlan[routeStep]);
+                        armDeadline();
+                    } else {
+                        setState('error');
+                    }
+                };
                 video.src = src;
                 attemptPlay(video);
             } else {
@@ -345,7 +368,7 @@ export default function Player({ camera }: { camera: Camera }) {
                         setState('error');
                     }
                 },
-                slowOrigin ? 45000 : currentRoute === 'direct' ? 15000 : 12000,
+                camera.sesi ? 60000 : slowOrigin ? 45000 : currentRoute === 'direct' ? 15000 : 20000,
             );
         };
         start(currentRoute);
@@ -357,7 +380,7 @@ export default function Player({ camera }: { camera: Camera }) {
             hls?.destroy();
             hlsRef.current = null;
         };
-    }, [camera, directOk, slowOrigin, attempt, workerUrl, attemptPlay]);
+    }, [camera, directOk, slowOrigin, mixedContent, attempt, workerUrl, attemptPlay]);
 
     // Terapkan preferensi tersimpan ke elemen video.
     useEffect(() => {
@@ -1182,10 +1205,16 @@ export default function Player({ camera }: { camera: Camera }) {
                     onWaiting={() => setState((s) => (s === 'playing' ? s : 'loading'))}
                     style={{ filter: `brightness(${brightness})`, objectFit: fit }}
                 />
-                {(camera.streamType === 'audio' || camera.streamType === 'mp3') && (
+                {(camera.streamType === 'radio' || camera.streamType === 'audio' || camera.streamType === 'mp3') && (
                     <div className="yt-radio-overlay" aria-hidden>
-                        <Radio size={72} />
+                        <Radio size={56} />
+                        <div className={`yt-radio-wave${paused || state !== 'playing' ? ' paused' : ''}`}>
+                            {Array.from({ length: 28 }).map((_, i) => (
+                                <span key={i} style={{ animationDelay: `${(i % 9) * 0.09}s`, animationDuration: `${0.7 + (i % 5) * 0.13}s` }} />
+                            ))}
+                        </div>
                         <div>{camera.nama}</div>
+                        <div className="yt-radio-sub">{camera.wilayah} · Radio live</div>
                     </div>
                 )}
                 <div className="yt-player-top">
@@ -1344,7 +1373,7 @@ export default function Player({ camera }: { camera: Camera }) {
                             <Keyboard size={13} /> K putar · J/L ±10 dtk · F penuh · T teater · I PiP · M bisu
                         </div>
                         <div className="yt-settings-head">
-                            Jalur: {route === 'direct' ? 'langsung' : route === 'worker' ? 'Cloudflare' : 'proxy VPS'}
+                            Jalur: {route === 'direct' ? 'langsung' : route === 'worker' ? 'Cloudflare' : 'Vercel'}
                             {quality ? ` · ${quality}` : ''}
                         </div>
                     </div>
@@ -1451,7 +1480,7 @@ export default function Player({ camera }: { camera: Camera }) {
                             </button>
                         )}
                         <span className="yt-route">
-                            {route === 'direct' ? 'DIRECT' : route === 'worker' ? 'CLOUDFLARE' : 'PROXY'}
+                            {route === 'direct' ? 'DIRECT' : route === 'worker' ? 'CLOUDFLARE' : 'VERCEL'}
                             {quality ? ` · ${quality}` : ''}
                         </span>
                         <span style={{ flex: 1 }} />

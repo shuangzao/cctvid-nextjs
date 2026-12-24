@@ -5,17 +5,27 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { useToast } from '@astryxdesign/core/Toast';
 import Link from 'next/link';
-import { BadgeCheck, Bookmark, Flag, Share2, ThumbsDown, ThumbsUp } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Bookmark, Flag, Share2, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CameraRow } from '../components/CameraCard';
 import ChannelAvatar from '../components/ChannelAvatar';
+import Comments from '../components/Comments';
 import Player from '../components/Player';
 import Weather from '../components/Weather';
 import { statusOf, useStatusMap } from '../components/status';
 import AppLayout from '../layouts/AppLayout';
+import {
+    fetchIsSaved,
+    fetchReactionSummary,
+    localSavedIds,
+    recordLocalHistory,
+    recordRemoteHistory,
+} from '../lib/social';
+import { isSupabaseConfigured } from '../lib/supabase';
 import type { Camera } from '../lib/types';
-import { copyText } from '../lib/types';
+import { copyText, labelKategori } from '../lib/types';
+import { useAuthStore } from '../stores/auth';
 import { useInteractionStore } from '../stores/interaction';
 import { usePlayerStore } from '../stores/player';
 import { useUiStore } from '../stores/ui';
@@ -23,9 +33,10 @@ import { useUiStore } from '../stores/ui';
 interface Props { camera: Camera; related: Camera[]; totalCameras: number }
 
 export default function Watch({ camera, related, totalCameras }: Props) {
-    const videoKey = useMemo(() => [...camera.id].reduce((a, ch) => a + ch.charCodeAt(0), 0), [camera.id]);
-    const reactionState = useInteractionStore((s) => s.reactions[videoKey]);
-    const saved = useInteractionStore((s) => s.saved[videoKey] ?? false);
+    const reactionState = useInteractionStore((s) => s.reactions[camera.id]);
+    const saved = useInteractionStore((s) => s.saved[camera.id] ?? false);
+    const authStatus = useAuthStore((s) => s.status);
+    const authUserId = useAuthStore((s) => s.user?.id ?? null);
     const seedReaction = useInteractionStore((s) => s.seedReaction);
     const seedSaved = useInteractionStore((s) => s.seedSaved);
     const reactAction = useInteractionStore((s) => s.react);
@@ -39,18 +50,44 @@ export default function Watch({ camera, related, totalCameras }: Props) {
     const [message, setMessage] = useState('');
     const [descOpen, setDescOpen] = useState(false);
     const [reportDetail, setReportDetail] = useState('');
+    const [railFilter, setRailFilter] = useState<'semua' | 'wilayah' | 'suara' | 'kategori'>('semua');
 
+    // Mode lokal: keadaan awal dari perangkat ini + catat riwayat lokal.
     useEffect(() => {
-        seedReaction(videoKey, { reaction: null, likes: 0, dislikes: 0 });
-        try {
-            const list: string[] = JSON.parse(localStorage.getItem('cctvid-watch-later') || '[]');
-            seedSaved(videoKey, list.includes(camera.id));
-            const h = JSON.parse(localStorage.getItem('cctvid-history') || '[]');
-            h.unshift({ id: camera.id, wilayah: camera.wilayah, kategori: camera.kategori, at: Date.now() });
-            localStorage.setItem('cctvid-history', JSON.stringify(h.slice(0, 100)));
-        } catch { seedSaved(videoKey, false); }
+        seedReaction(camera.id, { reaction: null, likes: 0, dislikes: 0 });
+        seedSaved(camera.id, localSavedIds().includes(camera.id));
+        recordLocalHistory({ id: camera.id, wilayah: camera.wilayah, kategori: camera.kategori });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [videoKey]);
+    }, [camera.id]);
+
+    // Mode akun: jumlah reaksi publik + reaksi/simpanan milik sendiri
+    // dari Supabase menimpa keadaan lokal; riwayat ikut tersinkron.
+    const historySyncedFor = useRef<string | null>(null);
+    useEffect(() => {
+        if (!isSupabaseConfigured || authStatus === 'loading' || authStatus === 'disabled') return;
+        let cancelled = false;
+        void fetchReactionSummary(camera.id, authUserId).then((summary) => {
+            if (!cancelled && summary) {
+                seedReaction(camera.id, {
+                    reaction: summary.mine,
+                    likes: summary.likes,
+                    dislikes: summary.dislikes,
+                }, true);
+            }
+        });
+        if (authUserId) {
+            void fetchIsSaved(camera.id, authUserId).then((isSaved) => {
+                if (!cancelled && isSaved !== null) seedSaved(camera.id, isSaved);
+            });
+            const syncKey = `${authUserId}:${camera.id}`;
+            if (historySyncedFor.current !== syncKey) {
+                historySyncedFor.current = syncKey;
+                void recordRemoteHistory(camera.id, authUserId);
+            }
+        }
+        return () => { cancelled = true; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [camera.id, authStatus, authUserId]);
 
     const likes = reactionState?.likes ?? camera.likeCount ?? 0;
     const dislikes = reactionState?.dislikes ?? camera.dislikeCount ?? 0;
@@ -89,48 +126,41 @@ export default function Watch({ camera, related, totalCameras }: Props) {
                         <h1 className="watch-title">{camera.nama}</h1>
                         <div className="watch-meta-mobile">
                             {camera.wilayah}
-                            {` · ${likes} suka`}
-                            {' · '}{(camera.viewCount ?? 0).toLocaleString('id-ID')}× ditonton
-                            {' · '}{status === 'online' ? 'Online' : status === 'offline' ? 'Offline' : 'Belum dicek'}
+                            {' · '}{labelKategori(camera.kategori)}
+                            {status === 'offline' ? ' · Offline' : ' · Live'}
+                            {camera.hasAudio && <span style={{ whiteSpace: 'nowrap' }}>{' · '}<Volume2 size={13} style={{ verticalAlign: -2 }} /> Suara asli</span>}
                             {' · '}<button onClick={() => setDescOpen(!descOpen)}>{descOpen ? 'tutup' : '...selengkapnya'}</button>
                         </div>
 
                         <div className="watch-channel-row no-scrollbar">
                             <>
-                                <Link href={`/?wilayah=${encodeURIComponent(camera.wilayah)}`} style={{ display: 'flex', gap: 12, alignItems: 'center', marginRight: 4, flexShrink: 0 }}>
+                                <Link href={`/?wilayah=${encodeURIComponent(camera.wilayah)}${camera.provinsi ? `&provinsi=${encodeURIComponent(camera.provinsi)}` : ''}`} style={{ display: 'flex', gap: 12, alignItems: 'center', marginRight: 4, flexShrink: 0 }}>
                                     <ChannelAvatar name={camera.wilayah} size={40} />
                                     <span className="watch-channel-name">
                                         <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontWeight: 500, fontSize: 16, lineHeight: '22px' }}>
                                             {camera.wilayah}
-                                            {camera.hasAudio && <BadgeCheck size={14} color="var(--yt-muted)" />}
                                         </span>
                                         <span style={{ display: 'block', fontSize: 12, color: 'var(--yt-muted)', lineHeight: '18px' }}>
                                             {camera.sumber}{camera.provinsi ? ` · ${camera.provinsi}` : ''}
                                         </span>
                                     </span>
                                 </Link>
-                                <Link href="/?filter=bersuara" style={{
-                                    background: 'var(--yt-text)', color: 'var(--yt-bg)',
-                                    borderRadius: 18, padding: '0 16px', height: 36,
-                                    fontWeight: 500, fontSize: 14, flexShrink: 0, width: 116, textAlign: 'center', whiteSpace: 'nowrap',
-                                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                }}>Ada suara</Link>
                             </>
                             <span className="watch-spacer" style={{ flex: 1 }} />
                             <span className="watch-actions">
                                 <span style={{ display: 'inline-flex', background: 'var(--yt-surface-2)', borderRadius: 20, overflow: 'hidden', height: 36, flexShrink: 0 }}>
                                     <button disabled={pending[`react:${camera.videoId ?? 0}`]} aria-pressed={reaction === 'like'}
-                                        onClick={() => void reactAction(videoKey, 'like')}
+                                        onClick={() => void reactAction(camera.id, 'like')}
                                         style={{ ...actionBtn, opacity: pending[`react:${camera.videoId ?? 0}`] ? 0.6 : 1 }} aria-label="Suka">
                                         <ThumbsUp size={19} fill={reaction === 'like' ? 'currentColor' : 'none'} />
-                                        <span className="yt-count">{likes}</span>
+                                        {likes > 0 && <span className="yt-count">{likes}</span>}
                                     </button>
                                     <span style={{ width: 1, background: 'var(--yt-border)', margin: '8px 0' }} />
                                     <button disabled={pending[`react:${camera.videoId ?? 0}`]} aria-pressed={reaction === 'dislike'}
-                                        onClick={() => void reactAction(videoKey, 'dislike')}
+                                        onClick={() => void reactAction(camera.id, 'dislike')}
                                         style={{ ...actionBtn, opacity: pending[`react:${camera.videoId ?? 0}`] ? 0.6 : 1 }} aria-label="Tidak suka">
                                         <ThumbsDown size={19} fill={reaction === 'dislike' ? 'currentColor' : 'none'} />
-                                        <span className="yt-count">{dislikes}</span>
+                                        {dislikes > 0 && <span className="yt-count">{dislikes}</span>}
                                     </button>
                                 </span>
                                 <button className="yt-pill yt-pill-fixed" onClick={() => void share()}>
@@ -150,30 +180,43 @@ export default function Watch({ camera, related, totalCameras }: Props) {
                             initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
                             transition={{ type: 'spring', stiffness: 320, damping: 30 }}>
                             <div style={{ fontWeight: 500 }}>
-                                {(camera.viewCount ?? 0).toLocaleString('id-ID')}× ditonton
-                                {' · '}{camera.commentCount ?? 0} komentar
-                                {' · '}{status === 'online' ? 'Online' : status === 'offline' ? 'Offline' : 'Status belum dicek'}
+                                {status === 'offline' ? 'Sedang offline' : 'Live sekarang'}
+                                {camera.hasAudio ? ' · Ada suara asli' : ''}
+                                {' · '}{labelKategori(camera.kategori)}
                             </div>
                             <div style={{ marginTop: 4 }}>
                                 CCTV {camera.nama} — {camera.wilayah}{camera.provinsi ? `, ${camera.provinsi}` : ''}. Sumber: {camera.sumber}.
                             </div>
-                            <div style={{ marginTop: 4, color: 'var(--yt-muted)', fontSize: 13 }}>
-                                Kategori: {camera.kategori} · Status kamera: {status}
-                            </div>
+                            {camera.lat != null && camera.lng != null && (
+                                <div style={{ marginTop: 4, color: 'var(--yt-muted)', fontSize: 13 }}>
+                                    Koordinat: {camera.lat.toFixed(5)}, {camera.lng.toFixed(5)}
+                                </div>
+                            )}
                             <Weather wilayah={camera.wilayah} />
                         </motion.div>
 
+                        <Comments cameraId={camera.id} />
                     </div>
                 </div>
                 <aside className="watch-rail">
                     <div className="watch-rail-chips no-scrollbar">
-                        <span className="yt-chip active">Semua</span>
-                        <span className="yt-chip">{camera.wilayah}</span>
-                        <span className="yt-chip">Live</span>
-                        <span className="yt-chip">Tol</span>
+                        {([
+                            ['semua', 'Semua'],
+                            ['wilayah', camera.wilayah],
+                            ['suara', 'Ada suara'],
+                            ['kategori', labelKategori(camera.kategori)],
+                        ] as const).map(([key, label]) => (
+                            <button key={key} type="button" onClick={() => setRailFilter(key)}
+                                className={`yt-chip${railFilter === key ? ' active' : ''}`}>{label}</button>
+                        ))}
                     </div>
                     <div className="watch-rail-list">
-                        {related.map((item) => (
+                        {related
+                            .filter((item) => railFilter === 'semua'
+                                || (railFilter === 'wilayah' && item.wilayah === camera.wilayah)
+                                || (railFilter === 'suara' && item.hasAudio)
+                                || (railFilter === 'kategori' && item.kategori === camera.kategori))
+                            .map((item) => (
                             <CameraRow key={item.id} camera={item} statusMap={statusMap} />
                         ))}
                     </div>
@@ -181,7 +224,7 @@ export default function Watch({ camera, related, totalCameras }: Props) {
             </div>
             <Dialog isOpen={reportOpen} onOpenChange={setReportOpen} width={420}>
                 <div className="studio-dialog studio-dialog-grid">
-                    <h2 style={{ margin: 0, fontSize: 18 }}>Laporkan video</h2>
+                    <h2 style={{ margin: 0, fontSize: 18 }}>Laporkan kamera</h2>
                     <TextArea
                         label="Alasan / detail"
                         value={reportDetail}
@@ -196,15 +239,15 @@ export default function Watch({ camera, related, totalCameras }: Props) {
             </Dialog>
             {/* height hug = pas konten; default Astryx capped memaksa 62dvh
                 sehingga isi pendek menyisakan ruang kosong besar di bawah. */}
-            <BottomSheet isOpen={saveOpen} onOpenChange={setSaveOpen} label="Simpan video" height="hug">
+            <BottomSheet isOpen={saveOpen} onOpenChange={setSaveOpen} label="Simpan kamera" height="hug">
                 <div className="studio-dialog studio-dialog-grid">
-                    <h2 style={{ margin: 0, fontSize: 18 }}>Simpan video</h2>
+                    <h2 style={{ margin: 0, fontSize: 18 }}>Simpan kamera</h2>
                     <Button
                         variant="primary"
                         size="md"
                         label={saved ? 'Hapus dari Tonton nanti' : 'Simpan ke Tonton nanti'}
                         onClick={() => {
-                            void toggleSaved(videoKey).then((r) => setMessage(r.ok ? '' : (r.message ?? '')));
+                            void toggleSaved(camera.id).then((r) => setMessage(r.ok ? '' : (r.message ?? '')));
                             setSaveOpen(false);
                         }}
                     />

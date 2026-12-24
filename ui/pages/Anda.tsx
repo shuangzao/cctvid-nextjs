@@ -1,50 +1,79 @@
 'use client';
-import { Bookmark, CircleUserRound, History, Moon, Sun, MonitorSmartphone } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Bookmark, CircleUserRound, Github, History, Moon, Sun, MonitorSmartphone } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import CameraCard from '../components/CameraCard';
+import ChannelAvatar from '../components/ChannelAvatar';
 import { VideoGridSkeleton } from '../components/Skeletons';
 import { useStatusMap } from '../components/status';
 import AppLayout from '../layouts/AppLayout';
+import {
+    fetchHistoryIds,
+    fetchSavedIds,
+    localHistory,
+    localSavedIds,
+    mirrorSavedIds,
+} from '../lib/social';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { applyTheme, themeChoice, type ThemeChoice } from '../lib/theme-mode';
 import type { Camera } from '../lib/types';
+import { useAuthStore } from '../stores/auth';
 
 /**
- * Halaman Anda ala YouTube, tanpa login: Tonton Nanti + Riwayat dari
- * penyimpanan lokal HP ini, dan pilihan tema. Ini pengganti menu profil
- * yang sebelumnya salah label "Media" (redundan dengan menu Media).
+ * Halaman Anda ala YouTube: Tonton Nanti + Riwayat + pilihan tema.
+ * Login GitHub → data dari akun Supabase (tersinkron antarperangkat).
+ * Tanpa login / tanpa env Supabase → penyimpanan lokal HP ini, seperti
+ * sebelumnya.
  */
 export default function Anda({ totalCameras }: { totalCameras: number }) {
     const statusMap = useStatusMap();
+    const authStatus = useAuthStore((s) => s.status);
+    const user = useAuthStore((s) => s.user);
+    const signInWithGitHub = useAuthStore((s) => s.signInWithGitHub);
     const [saved, setSaved] = useState<Camera[] | null>(null);
     const [history, setHistory] = useState<Camera[] | null>(null);
     const [theme, setTheme] = useState<ThemeChoice>('dark');
 
-    useEffect(() => {
-        setTheme(themeChoice());
-        const load = async (ids: string[], set: (rows: Camera[]) => void) => {
-            if (ids.length === 0) {
-                set([]);
-                return;
-            }
-            try {
-                const res = await fetch(`/api/cameras?ids=${encodeURIComponent(ids.join(','))}&limit=200`);
-                const data = await res.json();
-                set((data.cameras as Camera[]) ?? []);
-            } catch {
-                set([]);
-            }
-        };
+    const load = useCallback(async (ids: string[], set: (rows: Camera[]) => void) => {
+        if (ids.length === 0) {
+            set([]);
+            return;
+        }
         try {
-            const savedIds: string[] = JSON.parse(localStorage.getItem('cctvid-watch-later') || '[]');
-            void load(savedIds, setSaved);
-            const rawHistory = JSON.parse(localStorage.getItem('cctvid-history') || '[]') as { id: string }[];
-            const historyIds = [...new Set(rawHistory.map((h) => h.id))].slice(0, 60);
-            void load(historyIds, setHistory);
+            const res = await fetch(`/api/cameras?ids=${encodeURIComponent(ids.join(','))}&limit=200`);
+            const data = await res.json();
+            const rows = (data.cameras as Camera[]) ?? [];
+            // Urutan mengikuti ids (terbaru dulu), bukan urutan API.
+            const order = new Map(ids.map((id, i) => [id, i]));
+            rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+            set(rows);
         } catch {
-            setSaved([]);
-            setHistory([]);
+            set([]);
         }
     }, []);
+
+    // Tampilkan data lokal dulu (instan), lalu timpa dengan data akun
+    // begitu sesi login terbaca.
+    useEffect(() => {
+        setTheme(themeChoice());
+        void load(localSavedIds(), setSaved);
+        const historyIds = [...new Set(localHistory().map((h) => h.id))].slice(0, 60);
+        void load(historyIds, setHistory);
+    }, [load]);
+
+    useEffect(() => {
+        if (!user) return;
+        let cancelled = false;
+        void fetchSavedIds(user.id).then((ids) => {
+            if (cancelled || ids === null) return;
+            mirrorSavedIds(ids);
+            void load(ids, setSaved);
+        });
+        void fetchHistoryIds(user.id).then((ids) => {
+            if (cancelled || ids === null) return;
+            void load(ids, setHistory);
+        });
+        return () => { cancelled = true; };
+    }, [user, load]);
 
     const pickTheme = (choice: ThemeChoice) => {
         setTheme(choice);
@@ -57,7 +86,7 @@ export default function Anda({ totalCameras }: { totalCameras: number }) {
         rows: Camera[] | null,
         empty: string,
     ) => (
-        <section style={{ marginTop: 28 }}>
+        <section style={{ marginTop: 32 }}>
             <h2 style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 18, margin: '0 0 16px' }}>
                 {icon} {title}
                 {rows && rows.length > 0 && (
@@ -69,10 +98,7 @@ export default function Anda({ totalCameras }: { totalCameras: number }) {
             ) : rows.length === 0 ? (
                 <p style={{ color: 'var(--yt-muted)', fontSize: 14, margin: 0 }}>{empty}</p>
             ) : (
-                <div style={{
-                    display: 'grid', gap: '40px 16px',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))',
-                }}>
+                <div className="video-grid">
                     {rows.map((camera) => (
                         <CameraCard key={camera.id} camera={camera} statusMap={statusMap} />
                     ))}
@@ -89,15 +115,39 @@ export default function Anda({ totalCameras }: { totalCameras: number }) {
 
     return (
         <AppLayout totalCameras={totalCameras}>
-            <div style={{ padding: '24px 24px 40px', maxWidth: 1754, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                    <CircleUserRound size={64} strokeWidth={1.2} color="var(--yt-muted)" />
-                    <div>
-                        <h1 style={{ fontSize: 24, margin: 0 }}>Anda</h1>
+            <div className="page-wrap">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                    {user?.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                            src={user.avatarUrl}
+                            alt=""
+                            width={64}
+                            height={64}
+                            style={{ borderRadius: '50%', display: 'block' }}
+                        />
+                    ) : user ? (
+                        <ChannelAvatar name={user.displayName || user.username || 'Anda'} size={64} />
+                    ) : (
+                        <CircleUserRound size={64} strokeWidth={1.2} color="var(--yt-muted)" />
+                    )}
+                    <div style={{ minWidth: 0 }}>
+                        <h1 style={{ fontSize: 24, margin: 0 }}>
+                            {user ? (user.displayName || user.username || 'Anda') : 'Anda'}
+                        </h1>
                         <p style={{ color: 'var(--yt-muted)', fontSize: 14, margin: '4px 0 0' }}>
-                            Tanpa login — simpanan dan riwayat hanya tersimpan di perangkat ini.
+                            {user
+                                ? `${user.username ? `@${user.username} · ` : ''}Tonton Nanti dan riwayat tersinkron akun GitHub ini.`
+                                : isSupabaseConfigured
+                                    ? 'Masuk dengan GitHub agar simpanan dan riwayat tersinkron antarperangkat.'
+                                    : 'Tanpa login — simpanan dan riwayat hanya tersimpan di perangkat ini.'}
                         </p>
                     </div>
+                    {isSupabaseConfigured && authStatus === 'signed-out' && (
+                        <button type="button" className="yt-pill" onClick={() => void signInWithGitHub()}>
+                            <Github size={18} /> Masuk dengan GitHub
+                        </button>
+                    )}
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 24, flexWrap: 'wrap' }}>

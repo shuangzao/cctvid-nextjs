@@ -2,22 +2,21 @@
 import { useToast } from '@astryxdesign/core/Toast';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BadgeCheck, Bookmark, MoreVertical, Play, Radio, Share2, Video, Volume2, VolumeX } from 'lucide-react';
+import { Bookmark, MoreVertical, Play, Radio, Share2, Video, Volume2, VolumeX } from 'lucide-react';
 import { memo, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { fetchIsSaved, localSavedIds, setLocalSaved, setRemoteSaved } from '../lib/social';
 import type { Camera, StatusEntry } from '../lib/types';
-import { api, copyText } from '../lib/types';
+import { api, copyText, labelKategori } from '../lib/types';
+import { useAuthStore } from '../stores/auth';
 import ChannelAvatar from './ChannelAvatar';
 import Sheet from './Sheet';
 import { statusOf } from './status';
 
-function viewsLabel(camera: Camera): string {
-    const views = camera.viewCount ?? 0;
-    return views > 0 ? `${views.toLocaleString('id-ID')}× ditonton` : 'Baru disiarkan';
-}
-
-function statusLabel(status: string): string {
-    return { online: 'Online', offline: 'Offline', stale: 'Data lama', unknown: 'Belum dicek' }[status] ?? status;
+function metaLabel(camera: Camera, status: string): string {
+    const parts = [labelKategori(camera.kategori), camera.provinsi].filter(Boolean);
+    if (status === 'offline') parts.push('Offline');
+    return parts.join(' · ');
 }
 
 /**
@@ -25,7 +24,7 @@ function statusLabel(status: string): string {
  * stream bisu di dalam kartu. Origin lambat (Jogja) dan kamera sesi
  * dilewati agar kartu tidak ikut loading terus.
  */
-function HoverPreview({ camera, workerUrl }: { camera: Camera; workerUrl: string }) {
+function HoverPreview({ camera }: { camera: Camera }) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const [playing, setPlaying] = useState(false);
 
@@ -37,7 +36,7 @@ function HoverPreview({ camera, workerUrl }: { camera: Camera; workerUrl: string
         const directOk = camera.cors === '*' && !/bantulkab/i.test(camera.url);
         const src = directOk
             ? camera.url
-            : `${workerUrl}/proxy/?url=${encodeURIComponent(camera.url)}`;
+            : `/api/proxy?url=${encodeURIComponent(camera.url)}`;
         const isMp4 = camera.streamType === 'mp4' || /\.mp4($|\?)/i.test(camera.url);
         if (isMp4) {
             video.src = src;
@@ -71,7 +70,7 @@ function HoverPreview({ camera, workerUrl }: { camera: Camera; workerUrl: string
             video.removeAttribute('src');
             video.load();
         };
-    }, [camera, workerUrl]);
+    }, [camera]);
 
     return (
         <>
@@ -94,55 +93,51 @@ function HoverPreview({ camera, workerUrl }: { camera: Camera; workerUrl: string
 }
 
 function Thumb({
-    camera, status, radius = 12, preview = false, workerUrl = '',
+    camera, status, radius = 12, preview = false,
 }: {
     camera: Camera;
     status: string;
     radius?: number;
     preview?: boolean;
-    workerUrl?: string;
 }) {
-    const [thumbOk, setThumbOk] = useState(true);
-    const [src, setSrc] = useState(camera.thumbnailUrl ?? `/thumbs/${camera.id}.jpg`);
+    const [src, setSrc] = useState(`https://media.invitnesia.com/thumbs/${camera.id}.jpg`);
+    const imgRef = useRef<HTMLImageElement>(null);
+    useEffect(() => {
+        // Error 404 bisa terjadi sebelum hydration: cek manual.
+        const img = imgRef.current;
+        if (img && img.complete && img.naturalWidth === 0 && !src.startsWith('/api/thumb')) {
+            setSrc(`/api/thumb?id=${encodeURIComponent(camera.id)}`);
+        }
+    }, [camera.id, src]);
     const slowOrigin = /cctvjss\.jogjakota\.go\.id/i.test(camera.url);
     const isAudio = camera.streamType === 'audio' || camera.streamType === 'mp3';
     const canPreview = preview && status === 'online' && !camera.sesi && !slowOrigin && !isAudio;
     return (
         <div className="cam-thumb" style={{ borderRadius: radius }}>
-            {thumbOk ? (
-                <img
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    onError={() => {
-                        // R2 belum termigrasi/gagal: jatuh ke thumbnail lokal.
-                        const local = `/thumbs/${camera.id}.jpg`;
-                        if (src !== local) setSrc(local);
-                        else setThumbOk(false);
-                    }}
-                    className="cam-thumb-img"
-                    style={{ opacity: status === 'offline' ? 0.5 : 1 }}
-                />
-            ) : (
-                isAudio ? <Radio size={40} color="var(--yt-muted)" /> : <Video size={40} color="var(--yt-muted)" />
-            )}
-            {canPreview && <HoverPreview camera={camera} workerUrl={workerUrl} />}
-            <span className="cam-live-badge">LIVE</span>
+            <img
+                ref={imgRef}
+                src={src}
+                alt=""
+                loading="lazy"
+                onError={() => {
+                    // Thumbnail di storage Cloudflare (media.invitnesia.com) belum ada:
+                    // jatuh ke placeholder bermerek dari Vercel Function,
+                    // tidak pernah kotak kosong.
+                    const fallback = `/api/thumb?id=${encodeURIComponent(camera.id)}`;
+                    if (src !== fallback) setSrc(fallback);
+                }}
+                className="cam-thumb-img"
+                style={{ opacity: status === 'offline' ? 0.5 : 1 }}
+            />
+            {canPreview && <HoverPreview camera={camera} />}
+            {status !== 'offline' && <span className="cam-live-badge">LIVE</span>}
             {camera.hasAudio && (<span className="cam-audio-badge" title="Ada suara asli"><Volume2 size={12} /> Suara</span>)}
-            <span className="cam-status-badge">
-                <span
-                    className="cam-status-dot"
-                    style={{
-                        background:
-                            status === 'online'
-                                ? 'var(--yt-green)'
-                                : status === 'offline'
-                                  ? '#ff6b61'
-                                  : '#bdbdbd',
-                    }}
-                />
-                {statusLabel(status)}
-            </span>
+            {status === 'offline' && (
+                <span className="cam-status-badge">
+                    <span className="cam-status-dot" style={{ background: '#ff6b61' }} />
+                    Offline
+                </span>
+            )}
         </div>
     );
 }
@@ -154,18 +149,37 @@ function CardMenu({ camera }: { camera: Camera }) {
     const [open, setOpen] = useState(false);
     const [saved, setSaved] = useState<boolean | null>(null);
     const [busy, setBusy] = useState(false);
+    const authUserId = useAuthStore((s) => s.user?.id ?? null);
+
+    // Saat menu dibuka: keadaan dari lokal, lalu dikoreksi akun bila login.
+    useEffect(() => {
+        if (!open) return;
+        setSaved(localSavedIds().includes(camera.id));
+        if (!authUserId) return;
+        let cancelled = false;
+        void fetchIsSaved(camera.id, authUserId).then((isSaved) => {
+            if (!cancelled && isSaved !== null) setSaved(isSaved);
+        });
+        return () => { cancelled = true; };
+    }, [open, camera.id, authUserId]);
 
     const toggleSave = async () => {
-        // Tanpa login: Tonton Nanti tersimpan lokal di HP pengguna.
-        try {
-            const key = 'cctvid-watch-later';
-            const list: string[] = JSON.parse(localStorage.getItem(key) || '[]');
-            const has = list.includes(camera.id);
-            const next = has ? list.filter((id) => id !== camera.id) : [camera.id, ...list];
-            localStorage.setItem(key, JSON.stringify(next));
-            setSaved(!has);
+        // Login: tersimpan di akun Supabase + cermin lokal.
+        // Tanpa login: lokal di HP pengguna, seperti sebelumnya.
+        const has = saved ?? localSavedIds().includes(camera.id);
+        const next = !has;
+        setBusy(true);
+        setLocalSaved(camera.id, next);
+        setSaved(next);
+        let ok = true;
+        if (authUserId) ok = await setRemoteSaved(camera.id, authUserId, next);
+        if (!ok) {
+            setLocalSaved(camera.id, has);
+            setSaved(has);
+            toast({ body: 'Gagal menyimpan ke akun. Coba lagi.', type: 'error', uniqueID: 'card-save' });
+        } else {
             toast({ body: has ? 'Dihapus dari Tonton Nanti.' : 'Disimpan ke Tonton Nanti.', type: 'info', uniqueID: 'card-save' });
-        } catch { toast({ body: 'Gagal menyimpan. Coba lagi.', type: 'error', uniqueID: 'card-save' }); }
+        }
         setBusy(false); setOpen(false);
     };
 
@@ -230,7 +244,6 @@ function CardMenu({ camera }: { camera: Camera }) {
 
 function CameraCard({ camera, statusMap }: { camera: Camera; statusMap: Record<string, StatusEntry> }) {
     const status = statusOf(camera, statusMap);
-    const workerUrl = 'https://cctvid.invitnesia.com';
     const [hover, setHover] = useState(false);
     const timer = useRef(0);
 
@@ -255,7 +268,7 @@ function CameraCard({ camera, statusMap }: { camera: Camera; statusMap: Record<s
             onMouseLeave={leave}
         >
             <Link href={`/watch/${camera.id}`} className="cam-card-thumb" style={{ display: 'block' }}>
-                <Thumb camera={camera} status={status} preview={hover} workerUrl={workerUrl} />
+                <Thumb camera={camera} status={status} preview={hover} />
             </Link>
             <div className="cam-card-text" style={{ display: 'flex', gap: 12, paddingTop: 12 }}>
                 <ChannelAvatar name={camera.wilayah} size={36} src={camera.channelAvatarUrl} />
@@ -266,13 +279,8 @@ function CameraCard({ camera, statusMap }: { camera: Camera; statusMap: Record<s
                         </Link>
                         <CardMenu camera={camera} />
                     </div>
-                    <div className="cam-card-meta">
-                        {camera.wilayah}
-                        <BadgeCheck size={14} color="var(--yt-muted)" />
-                    </div>
-                    <div className="cam-card-meta">
-                        {viewsLabel(camera)} · {statusLabel(status)}
-                    </div>
+                    <div className="cam-card-meta">{camera.wilayah}</div>
+                    <div className="cam-card-meta">{metaLabel(camera, status)}</div>
                 </div>
             </div>
         </motion.div>
@@ -299,7 +307,7 @@ export function CameraRow({ camera, statusMap }: { camera: Camera; statusMap: Re
                     {camera.wilayah}
                 </div>
                 <div style={{ color: 'var(--yt-muted)', fontSize: 12, lineHeight: '18px' }}>
-                    {viewsLabel(camera)}
+                    {metaLabel(camera, status)}
                 </div>
             </div>
         </div>

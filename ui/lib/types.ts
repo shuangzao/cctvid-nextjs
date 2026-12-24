@@ -1,3 +1,9 @@
+export const kategoriLabel: Record<string, string> = {
+    pemerintah: 'Pemerintah', tol: 'Tol', media: 'Media · TV · Radio',
+    kampus: 'Kampus & Sekolah', sekolah: 'Kampus & Sekolah', swasta: 'Swasta',
+};
+export const labelKategori = (kategori: string) => kategoriLabel[kategori] ?? kategori;
+
 export interface Camera {
     id: string;
     videoId?: number;

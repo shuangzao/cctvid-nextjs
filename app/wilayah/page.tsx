@@ -1,13 +1,11 @@
 import Wilayah from "@/ui/pages/Wilayah";
-import { cameraRepository } from "@/src/infrastructure/camera-repository";
+import { listCameras } from "@/src/application/list-cameras";
 export const revalidate = 3600;
 export default function Page() {
-  const all = cameraRepository.all();
-  const wilayah = cameraRepository.wilayah().map((nama) => {
-    const rows = all.filter((c) => c.wilayah === nama);
-    return { nama, slug: nama.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-      jumlah: rows.length, provinsi: rows[0]?.provinsi ?? null,
-      audio: rows.filter((c) => c.audio).length };
-  }).sort((a, b) => b.jumlah - a.jumlah);
-  return <Wilayah wilayah={wilayah} totalCameras={all.length} />;
+  // Pakai agregasi yang sama dengan /api/cameras: provinsi wilayah hanya
+  // bila satu provinsi, lintas provinsi jadi null (chip "Lainnya").
+  const data = listCameras({ limit: 1 });
+  const wilayah = [...data.wilayah]
+    .sort((a, b) => b.jumlah - a.jumlah || a.nama.localeCompare(b.nama, "id"));
+  return <Wilayah wilayah={wilayah} totalCameras={data.counts.semua} />;
 }

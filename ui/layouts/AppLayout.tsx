@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
     ArrowLeft,
-    BarChart3,
     CircleUserRound,
     Clapperboard,
     Compass,
@@ -11,13 +10,15 @@ import {
     Menu,
     Mic,
     Play,
-    Plus,
+    Volume2,
     Search,
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import AuthButton from '../components/AuthButton';
 import { startLoadingBar } from '../components/LoadingBar';
 import ChannelAvatar from '../components/ChannelAvatar';
+import { isSupabaseConfigured } from '../lib/supabase';
 import type { Camera } from '../lib/types';
 import { useUiStore } from '../stores/ui';
 
@@ -25,7 +26,7 @@ import { useUiStore } from '../stores/ui';
 const GUIDE = [
     { href: '/', label: 'Beranda', icon: Home, match: (p: string) => p === '/' },
     { href: '/wilayah', label: 'Explore', icon: Compass, match: (p: string) => p.startsWith('/wilayah') },
-    { href: '/?filter=bersuara', label: 'Ada suara', icon: BarChart3, match: (_p: string) => false },
+    { href: '/?filter=bersuara', label: 'Ada suara', icon: Volume2, match: (_p: string) => false },
     { href: '/?filter=media', label: 'Media', icon: Clapperboard, match: (_p: string) => false },
     { href: '/anda', label: 'Anda', icon: CircleUserRound, match: (p: string) => p.startsWith('/anda') },
 ];
@@ -396,8 +397,9 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
                 )}
                 <Link href="/?filter=bersuara" className="yt-pill yt-desktop-only"
                     onClick={() => window.setTimeout(() => window.dispatchEvent(new Event('cctvid-filter-nav')), 0)}>
-                    <Plus size={20} /> Ada suara
+                    <Volume2 size={20} /> Ada suara
                 </Link>
+                <AuthButton />
             </header>
 
             {!path.startsWith('/watch') && (
@@ -422,15 +424,9 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
                 }}
             >
                 <main style={{ flex: 1 }}>{children}</main>
-                <footer
-                    style={{
-                        padding: '24px 24px 32px',
-                        color: 'var(--yt-muted)',
-                        fontSize: 13,
-                        borderTop: '1px solid var(--yt-border)',
-                    }}
-                >
-                    {totalCameras} kamera publik · Dishub/ATCS, tol, media, TV, dan radio · Tanpa login
+                <footer className="yt-footer">
+                    {totalCameras} kamera publik · Dishub/ATCS, tol, media, TV, dan radio ·{' '}
+                    {isSupabaseConfigured ? 'Masuk GitHub untuk komentar & sinkron akun' : 'Tanpa login'}
                 </footer>
             </div>
 
@@ -444,18 +440,7 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
                 ))}
                 <Link href="/?filter=bersuara" aria-label="Ada suara"
                     onClick={() => window.setTimeout(() => window.dispatchEvent(new Event('cctvid-filter-nav')), 0)}>
-                    <span
-                        style={{
-                            border: '2px solid var(--yt-text)',
-                            borderRadius: '50%',
-                            width: 26,
-                            height: 26,
-                            display: 'grid',
-                            placeItems: 'center',
-                        }}
-                    >
-                        <Plus size={17} />
-                    </span>
+                    <Volume2 size={21} strokeWidth={1.8} />
                     Suara
                 </Link>
                 {GUIDE.slice(3).map((item) => (
