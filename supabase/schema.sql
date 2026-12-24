@@ -225,3 +225,35 @@ grant insert, update, delete on public.comments, public.reactions
     to authenticated;
 grant select, insert, delete on public.saved_cameras to authenticated;
 grant select, insert, update, delete on public.watch_history to authenticated;
+
+-- ------------------------------------------------------------------
+-- Pastikan FK ke profiles benar-benar ada (tabel lama bisa saja
+-- terbuat tanpa FK, lalu embed PostgREST comments→profiles gagal
+-- PGRST200) dan segarkan schema cache PostgREST.
+-- ------------------------------------------------------------------
+
+do $$
+begin
+    if not exists (select 1 from pg_constraint where conname = 'comments_user_id_fkey') then
+        alter table public.comments
+            add constraint comments_user_id_fkey
+            foreign key (user_id) references public.profiles (id) on delete cascade;
+    end if;
+    if not exists (select 1 from pg_constraint where conname = 'reactions_user_id_fkey') then
+        alter table public.reactions
+            add constraint reactions_user_id_fkey
+            foreign key (user_id) references public.profiles (id) on delete cascade;
+    end if;
+    if not exists (select 1 from pg_constraint where conname = 'saved_cameras_user_id_fkey') then
+        alter table public.saved_cameras
+            add constraint saved_cameras_user_id_fkey
+            foreign key (user_id) references public.profiles (id) on delete cascade;
+    end if;
+    if not exists (select 1 from pg_constraint where conname = 'watch_history_user_id_fkey') then
+        alter table public.watch_history
+            add constraint watch_history_user_id_fkey
+            foreign key (user_id) references public.profiles (id) on delete cascade;
+    end if;
+end $$;
+
+notify pgrst, 'reload schema';

@@ -148,9 +148,14 @@ function toComment(row: CommentRow): CameraComment {
 export async function fetchComments(cameraId: string, limit = 100): Promise<CameraComment[] | null> {
     const supabase = getSupabase();
     if (!supabase) return null;
+    // Dua query terpisah, BUKAN embed PostgREST `profiles(...)`: embed
+    // butuh relasi FK comments→profiles di schema cache PostgREST dan
+    // live terbukti menolaknya (PGRST200, HTTP 400) walau tabelnya ada,
+    // sehingga komentar selalu "gagal dimuat". Query biasa + gabung di
+    // client jalan apa pun keadaan FK/cache-nya.
     const { data, error } = await supabase
         .from('comments')
-        .select('id, camera_id, user_id, body, created_at, profiles(username, display_name, avatar_url)')
+        .select('id, camera_id, user_id, body, created_at')
         .eq('camera_id', cameraId)
         .order('created_at', { ascending: false })
         .limit(limit);
@@ -158,7 +163,30 @@ export async function fetchComments(cameraId: string, limit = 100): Promise<Came
         console.warn('[cctvid] gagal memuat komentar:', error.message);
         return null;
     }
-    return (data as unknown as CommentRow[]).map(toComment);
+    const rows = data as unknown as Omit<CommentRow, 'profiles'>[];
+    if (rows.length === 0) return [];
+    const authorIds = [...new Set(rows.map((row) => row.user_id))];
+    const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, username, display_name, avatar_url')
+        .in('id', authorIds);
+    if (profileError) {
+        // Profil gagal bukan alasan menyembunyikan komentarnya.
+        console.warn('[cctvid] gagal memuat profil penulis komentar:', profileError.message);
+    }
+    const profilesById = new Map(
+        ((profileData ?? []) as { id: string; username: string | null; display_name: string | null; avatar_url: string | null }[])
+            .map((profile) => [profile.id, profile]),
+    );
+    return rows.map((row) => {
+        const profile = profilesById.get(row.user_id);
+        return toComment({
+            ...row,
+            profiles: profile
+                ? { username: profile.username, display_name: profile.display_name, avatar_url: profile.avatar_url }
+                : null,
+        });
+    });
 }
 
 export async function postComment(
