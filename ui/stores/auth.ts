@@ -18,7 +18,7 @@ interface AuthState {
     status: AuthStatus;
     user: ProfileInfo | null;
     init: () => void;
-    signInWithGitHub: () => Promise<void>;
+    signInWithGitHub: () => Promise<boolean>;
     signOut: () => Promise<void>;
 }
 
@@ -69,16 +69,17 @@ export const useAuthStore = create<AuthState>()((set, get) => {
 
         signInWithGitHub: async () => {
             const supabase = getSupabase();
-            if (!supabase) return;
-            // Kembali ke halaman yang sama setelah OAuth (path saja,
-            // tanpa query). Redirect URL ini harus terdaftar di Supabase
-            // → Authentication → URL Configuration (lihat README).
-            const redirectTo = `${window.location.origin}${window.location.pathname}`;
+            if (!supabase) return false;
+            // Kembali ke halaman yang sama setelah OAuth, query ikut
+            // (filter Beranda tidak hilang). Redirect URL ini harus
+            // terdaftar di Supabase → Authentication → URL Configuration.
+            const redirectTo = `${window.location.origin}${window.location.pathname}${window.location.search}`;
             const { error } = await supabase.auth.signInWithOAuth({
                 provider: 'github',
                 options: { redirectTo },
             });
             if (error) console.warn('[cctvid] gagal memulai login GitHub:', error.message);
+            return !error;
         },
 
         signOut: async () => {

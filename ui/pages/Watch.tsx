@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { CameraRow } from '../components/CameraCard';
 import ChannelAvatar from '../components/ChannelAvatar';
 import Comments from '../components/Comments';
+import LoginSheet from '../components/LoginSheet';
 import Player from '../components/Player';
 import Sheet from '../components/Sheet';
 import { CameraListSkeleton } from '../components/Skeletons';
@@ -37,7 +38,8 @@ export default function Watch({ camera, related, totalCameras }: Props) {
     const reactionState = useInteractionStore((s) => s.reactions[camera.id]);
     const saved = useInteractionStore((s) => s.saved[camera.id] ?? false);
     const authStatus = useAuthStore((s) => s.status);
-    const authUserId = useAuthStore((s) => s.user?.id ?? null);
+    const authUser = useAuthStore((s) => s.user);
+    const authUserId = authUser?.id ?? null;
     const seedReaction = useInteractionStore((s) => s.seedReaction);
     const seedSaved = useInteractionStore((s) => s.seedSaved);
     const reactAction = useInteractionStore((s) => s.react);
@@ -53,6 +55,8 @@ export default function Watch({ camera, related, totalCameras }: Props) {
     const [reportDetail, setReportDetail] = useState('');
     const [railFilter, setRailFilter] = useState<'semua' | 'wilayah' | 'suara' | 'kategori'>('semua');
     const [railPending, startRailTransition] = useTransition();
+    const [loginAction, setLoginAction] = useState<string | null>(null);
+    const [reportCategory, setReportCategory] = useState('');
 
     // Mode lokal: keadaan awal dari perangkat ini + catat riwayat lokal.
     useEffect(() => {
@@ -84,7 +88,7 @@ export default function Watch({ camera, related, totalCameras }: Props) {
             const syncKey = `${authUserId}:${camera.id}`;
             if (historySyncedFor.current !== syncKey) {
                 historySyncedFor.current = syncKey;
-                void recordRemoteHistory(camera.id, authUserId);
+                if (authUser) void recordRemoteHistory(camera.id, authUser);
             }
         }
         return () => { cancelled = true; };
@@ -113,9 +117,44 @@ export default function Watch({ camera, related, totalCameras }: Props) {
     };
 
     const report = async () => {
+        if (authStatus === 'signed-out') {
+            setReportOpen(false);
+            setLoginAction('melaporkan kamera ini');
+            return;
+        }
+        if (!reportCategory) return;
         setReportOpen(false);
+        setReportCategory('');
+        setReportDetail('');
         toast({ body: 'Laporan diterima. Terima kasih.', type: 'info', uniqueID: 'report-ok' });
     };
+
+    // Guard login ala YouTube untuk suka/tidak suka/simpan/lapor.
+    const guard = (action: string): boolean => {
+        if (authStatus === 'loading') {
+            toast({ body: 'Memuat akun…', type: 'info', uniqueID: 'auth-loading' });
+            return true;
+        }
+        if (authStatus === 'signed-out') {
+            setLoginAction(action);
+            return true;
+        }
+        return false;
+    };
+
+    const onReact = async (kind: 'like' | 'dislike') => {
+        if (guard(kind === 'like' ? 'menyukai kamera ini' : 'menandai tidak suka kamera ini')) return;
+        const result = await reactAction(camera.id, kind);
+        if (result.needsLogin) setLoginAction('memberi reaksi pada kamera ini');
+        else if (!result.ok && result.message) {
+            toast({ body: result.message, type: 'error', uniqueID: 'react-error' });
+        }
+    };
+
+    const reactPending = Boolean(pending[`react:${camera.id}`]);
+    const savePending = Boolean(pending[`save:${camera.id}`]);
+    const formatCount = (n: number) =>
+        new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
     return (
         <AppLayout totalCameras={totalCameras}>
@@ -152,27 +191,28 @@ export default function Watch({ camera, related, totalCameras }: Props) {
                             <span className="watch-spacer" style={{ flex: 1 }} />
                             <span className="watch-actions">
                                 <span style={{ display: 'inline-flex', background: 'var(--yt-surface-2)', borderRadius: 20, overflow: 'hidden', height: 36, flexShrink: 0 }}>
-                                    <button disabled={pending[`react:${camera.videoId ?? 0}`]} aria-pressed={reaction === 'like'}
-                                        onClick={() => void reactAction(camera.id, 'like')}
-                                        style={{ ...actionBtn, opacity: pending[`react:${camera.videoId ?? 0}`] ? 0.6 : 1 }} aria-label="Suka">
+                                    <button disabled={reactPending} aria-pressed={reaction === 'like'} aria-busy={reactPending}
+                                        onClick={() => void onReact('like')}
+                                        style={{ ...actionBtn, opacity: reactPending ? 0.6 : 1 }} aria-label="Suka">
                                         <ThumbsUp size={19} fill={reaction === 'like' ? 'currentColor' : 'none'} />
-                                        {likes > 0 && <span className="yt-count">{likes}</span>}
+                                        <span className="yt-count">{formatCount(likes)}</span>
                                     </button>
                                     <span style={{ width: 1, background: 'var(--yt-border)', margin: '8px 0' }} />
-                                    <button disabled={pending[`react:${camera.videoId ?? 0}`]} aria-pressed={reaction === 'dislike'}
-                                        onClick={() => void reactAction(camera.id, 'dislike')}
-                                        style={{ ...actionBtn, opacity: pending[`react:${camera.videoId ?? 0}`] ? 0.6 : 1 }} aria-label="Tidak suka">
+                                    <button disabled={reactPending} aria-pressed={reaction === 'dislike'} aria-busy={reactPending}
+                                        onClick={() => void onReact('dislike')}
+                                        style={{ ...actionBtn, opacity: reactPending ? 0.6 : 1 }} aria-label="Tidak suka">
                                         <ThumbsDown size={19} fill={reaction === 'dislike' ? 'currentColor' : 'none'} />
-                                        {dislikes > 0 && <span className="yt-count">{dislikes}</span>}
+                                        <span className="yt-count">{formatCount(dislikes)}</span>
                                     </button>
                                 </span>
                                 <button className="yt-pill yt-pill-fixed" onClick={() => void share()}>
                                     <Share2 size={19} /> Bagikan
                                 </button>
-                                <button className="yt-pill yt-pill-fixed" onClick={() => setSaveOpen(true)}>
+                                <button className="yt-pill yt-pill-fixed" disabled={savePending} aria-busy={savePending}
+                                    onClick={() => { if (!guard('menyimpan kamera ini')) setSaveOpen(true); }}>
                                     <Bookmark size={19} fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Tersimpan' : 'Simpan'}
                                 </button>
-                                <button className="yt-pill" onClick={() => setReportOpen(true)} aria-label="Laporkan" style={{ padding: '0 10px' }}>
+                                <button className="yt-pill" onClick={() => { if (!guard('melaporkan kamera ini')) setReportOpen(true); }} aria-label="Laporkan" style={{ padding: '0 10px' }}>
                                     <Flag size={18} />
                                 </button>
                             </span>
@@ -230,15 +270,22 @@ export default function Watch({ camera, related, totalCameras }: Props) {
             <Dialog isOpen={reportOpen} onOpenChange={setReportOpen} width={420}>
                 <div className="studio-dialog studio-dialog-grid">
                     <h2 style={{ margin: 0, fontSize: 16, fontWeight: 500, lineHeight: '22px' }}>Laporkan kamera</h2>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="radiogroup" aria-label="Alasan laporan">
+                        {['Kamera mati', 'Gambar salah', 'Privasi', 'Konten tidak pantas', 'Lainnya'].map((cat) => (
+                            <button key={cat} type="button" role="radio" aria-checked={reportCategory === cat}
+                                className={`yt-chip${reportCategory === cat ? ' active' : ''}`}
+                                onClick={() => setReportCategory(cat)}>{cat}</button>
+                        ))}
+                    </div>
                     <TextArea
-                        label="Alasan / detail"
+                        label="Detail (opsional)"
                         value={reportDetail}
                         rows={3}
                         onChange={(value: string) => setReportDetail(value)}
                     />
                     <div className="studio-dialog-foot">
                         <Button variant="secondary" size="md" label="Batal" onClick={() => setReportOpen(false)} />
-                        <Button variant="primary" size="md" label="Kirim laporan" onClick={() => void report()} />
+                        <Button variant="primary" size="md" label="Kirim laporan" isDisabled={!reportCategory} onClick={() => void report()} />
                     </div>
                 </div>
             </Dialog>
@@ -251,12 +298,21 @@ export default function Watch({ camera, related, totalCameras }: Props) {
                         size="md"
                         label={saved ? 'Hapus dari Tonton nanti' : 'Simpan ke Tonton nanti'}
                         onClick={() => {
-                            void toggleSaved(camera.id).then((r) => setMessage(r.ok ? '' : (r.message ?? '')));
+                            void toggleSaved(camera.id).then((r) => {
+                                if (r.needsLogin) setLoginAction('menyimpan kamera ini');
+                                else setMessage(r.ok ? '' : (r.message ?? ''));
+                                if (r.ok) toast({ body: saved ? 'Dihapus dari Tonton Nanti.' : 'Disimpan ke Tonton Nanti.', type: 'info', uniqueID: 'watch-save' });
+                            });
                             setSaveOpen(false);
                         }}
                     />
                 </div>
             </Sheet>
+            <LoginSheet
+                open={loginAction !== null}
+                action={loginAction ?? 'melanjutkan'}
+                onClose={() => setLoginAction(null)}
+            />
         </AppLayout>
     );
 }

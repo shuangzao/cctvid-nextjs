@@ -3,6 +3,7 @@ import { Github, LogOut } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { useAuthStore } from '../stores/auth';
+import { useInteractionStore } from '../stores/interaction';
 import ChannelAvatar from './ChannelAvatar';
 import { AuthSkeleton } from './Skeletons';
 
@@ -17,6 +18,7 @@ export default function AuthButton() {
     const init = useAuthStore((s) => s.init);
     const signInWithGitHub = useAuthStore((s) => s.signInWithGitHub);
     const signOut = useAuthStore((s) => s.signOut);
+    const clearReactions = useInteractionStore((s) => s.clearReactions);
     const [menuOpen, setMenuOpen] = useState(false);
     const boxRef = useRef<HTMLDivElement>(null);
 
@@ -118,6 +120,7 @@ export default function AuthButton() {
                         role="menuitem"
                         onClick={() => {
                             setMenuOpen(false);
+                            clearReactions();
                             void signOut();
                         }}
                         style={{

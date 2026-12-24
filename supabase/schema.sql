@@ -32,16 +32,18 @@ create table if not exists public.comments (
 create index if not exists comments_camera_created_idx
     on public.comments (camera_id, created_at desc);
 
+-- Bentuk live yang terpasang: kolom `reaction` (bukan `kind`) + id.
+-- Kode client memakai bentuk ini; jangan ganti nama kolom sepihak.
 create table if not exists public.reactions (
+    id         uuid primary key default gen_random_uuid(),
     user_id    uuid not null references public.profiles (id) on delete cascade,
     camera_id  text not null check (char_length(camera_id) between 1 and 200),
-    kind       text not null check (kind in ('like', 'dislike')),
+    reaction   text not null check (reaction in ('like', 'dislike')),
     created_at timestamptz not null default now(),
-    updated_at timestamptz not null default now(),
-    primary key (user_id, camera_id)
+    unique (user_id, camera_id)
 );
 create index if not exists reactions_camera_idx
-    on public.reactions (camera_id, kind);
+    on public.reactions (camera_id, reaction);
 
 create table if not exists public.saved_cameras (
     user_id    uuid not null references public.profiles (id) on delete cascade,
@@ -76,11 +78,6 @@ $$;
 drop trigger if exists profiles_set_updated_at on public.profiles;
 create trigger profiles_set_updated_at
     before update on public.profiles
-    for each row execute function public.set_updated_at();
-
-drop trigger if exists reactions_set_updated_at on public.reactions;
-create trigger reactions_set_updated_at
-    before update on public.reactions
     for each row execute function public.set_updated_at();
 
 -- ------------------------------------------------------------------

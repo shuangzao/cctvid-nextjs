@@ -31,6 +31,7 @@ export default function Comments({ cameraId }: { cameraId: string }) {
     const [sendError, setSendError] = useState('');
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [actionError, setActionError] = useState('');
 
     const load = useCallback(async () => {
         setLoadError(false);
@@ -70,8 +71,14 @@ export default function Comments({ cameraId }: { cameraId: string }) {
         setDeletingId(commentId);
         const ok = await deleteComment(commentId);
         setDeletingId(null);
-        setConfirmDeleteId(null);
-        if (ok) setComments((prev) => (prev ?? []).filter((c) => c.id !== commentId));
+        if (ok) {
+            setConfirmDeleteId(null);
+            setActionError('');
+            setComments((prev) => (prev ?? []).filter((c) => c.id !== commentId));
+        } else {
+            // Gagal tidak boleh terlihat seperti berhasil.
+            setActionError('Komentar gagal dihapus. Periksa koneksi lalu coba lagi.');
+        }
     };
 
     const avatar = (name: string, avatarUrl: string | null, size: number) =>
@@ -180,8 +187,15 @@ export default function Comments({ cameraId }: { cameraId: string }) {
                         <Github size={18} /> Masuk dengan GitHub
                     </button>
                 </div>
+            ) : status === 'loading' ? (
+                <div aria-busy="true" aria-label="Memuat akun" style={{ marginBottom: 24 }}>
+                    <CommentSkeleton count={1} />
+                </div>
             ) : null}
 
+            {actionError && (
+                <p role="alert" style={{ color: 'var(--yt-error)', fontSize: 13, margin: '0 0 16px' }}>{actionError}</p>
+            )}
             {comments === null ? (
                 <CommentSkeleton count={4} />
             ) : loadError ? (

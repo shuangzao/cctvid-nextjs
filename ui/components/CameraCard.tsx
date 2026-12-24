@@ -10,6 +10,7 @@ import type { Camera, StatusEntry } from '../lib/types';
 import { api, copyText, labelKategori } from '../lib/types';
 import { useAuthStore } from '../stores/auth';
 import ChannelAvatar from './ChannelAvatar';
+import LoginSheet from './LoginSheet';
 import Sheet from './Sheet';
 import { Skel } from './Skeletons';
 import { statusOf } from './status';
@@ -240,7 +241,10 @@ function CardMenu({ camera }: { camera: Camera }) {
     const [open, setOpen] = useState(false);
     const [saved, setSaved] = useState<boolean | null>(null);
     const [busy, setBusy] = useState(false);
-    const authUserId = useAuthStore((s) => s.user?.id ?? null);
+    const authStatus = useAuthStore((s) => s.status);
+    const authUser = useAuthStore((s) => s.user);
+    const authUserId = authUser?.id ?? null;
+    const [loginOpen, setLoginOpen] = useState(false);
 
     // Saat menu dibuka: keadaan dari lokal, lalu dikoreksi akun bila login.
     useEffect(() => {
@@ -255,15 +259,24 @@ function CardMenu({ camera }: { camera: Camera }) {
     }, [open, camera.id, authUserId]);
 
     const toggleSave = async () => {
-        // Login: tersimpan di akun Supabase + cermin lokal.
-        // Tanpa login: lokal di HP pengguna, seperti sebelumnya.
+        // Guard login ala YouTube: belum masuk → sheet masuk dulu,
+        // bukan simpan lokal palsu. Mode lokal hanya tanpa env.
+        if (authStatus === 'loading') {
+            toast({ body: 'Memuat akun…', type: 'info', uniqueID: 'card-auth' });
+            return;
+        }
+        if (authStatus === 'signed-out') {
+            setOpen(false);
+            setLoginOpen(true);
+            return;
+        }
         const has = saved ?? localSavedIds().includes(camera.id);
         const next = !has;
         setBusy(true);
         setLocalSaved(camera.id, next);
         setSaved(next);
         let ok = true;
-        if (authUserId) ok = await setRemoteSaved(camera.id, authUserId, next);
+        if (authUser) ok = await setRemoteSaved(camera.id, authUser, next);
         if (!ok) {
             setLocalSaved(camera.id, has);
             setSaved(has);
@@ -329,6 +342,7 @@ function CardMenu({ camera }: { camera: Camera }) {
                     </button>
                 </div>
             </Sheet>
+            <LoginSheet open={loginOpen} action="menyimpan kamera ini ke Tonton Nanti" onClose={() => setLoginOpen(false)} />
         </>
     );
 }

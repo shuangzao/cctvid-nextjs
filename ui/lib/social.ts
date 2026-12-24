@@ -7,7 +7,10 @@ import { getSupabase } from './supabase';
  * - Login (Supabase terkonfigurasi + sesi GitHub): semua tersimpan di
  *   Supabase, tersinkron antarperangkat. localStorage tetap ditulis
  *   sebagai cermin agar mode lokal tidak kosong saat keluar.
- * - Tanpa login / tanpa env: perilaku lama persis — localStorage saja.
+ * - Tanpa env Supabase: mode lokal (localStorage saja).
+ * - Supabase aktif tapi belum login: aksi sosial dijaga guard login
+ *   ala YouTube (UI menawarkan masuk), bukan data lokal palsu yang
+ *   hilang tertimpa hitungan server.
  *
  * Semua fungsi remote mengembalikan null/false saat gagal (jaringan,
  * RLS, belum login) dan tidak pernah melempar, supaya UI bisa jatuh
@@ -242,14 +245,14 @@ export async function fetchReactionSummary(
             .from('reactions')
             .select('user_id', { count: 'exact', head: true })
             .eq('camera_id', cameraId)
-            .eq('kind', kind);
+            .eq('reaction', kind);
     const [likes, dislikes, mine] = await Promise.all([
         count('like'),
         count('dislike'),
         userId
             ? supabase
                 .from('reactions')
-                .select('kind')
+                .select('reaction')
                 .eq('camera_id', cameraId)
                 .eq('user_id', userId)
                 .maybeSingle()
@@ -259,27 +262,50 @@ export async function fetchReactionSummary(
         console.warn('[cctvid] gagal memuat reaksi:', (likes.error ?? dislikes.error ?? mine.error)?.message);
         return null;
     }
-    const myKind = (mine.data as { kind: ReactionKind } | null)?.kind ?? null;
+    const myKind = (mine.data as { reaction: ReactionKind } | null)?.reaction ?? null;
     return { likes: likes.count ?? 0, dislikes: dislikes.count ?? 0, mine: myKind };
 }
 
 /** kind null = batalkan reaksi. */
 export async function setRemoteReaction(
     cameraId: string,
-    userId: string,
+    user: ProfileInfo,
     kind: ReactionKind | null,
 ): Promise<boolean> {
     const supabase = getSupabase();
     if (!supabase) return false;
-    const { error } = kind
-        ? await supabase
-            .from('reactions')
-            .upsert({ user_id: userId, camera_id: cameraId, kind }, { onConflict: 'user_id,camera_id' })
-        : await supabase
+    // Baris profiles harus ada dulu (FK reactions → profiles); login
+    // baru bisa menekan suka sebelum sinkron profil selesai.
+    await ensureProfile(user);
+    // Kolom live bernama `reaction` (bukan `kind`): skema yang benar-
+    // benar terpasang di Supabase adalah id/user_id/camera_id/
+    // reaction/created_at — memakai `kind` membuat like/dislike
+    // selalu gagal 400 walau tombolnya terlihat bekerja.
+    // Update-dulu-baru-insert, bukan upsert onConflict: tidak
+    // mengandaikan unique(user_id, camera_id) ada di tabel live.
+    if (!kind) {
+        const { error } = await supabase
             .from('reactions')
             .delete()
-            .eq('user_id', userId)
+            .eq('user_id', user.id)
             .eq('camera_id', cameraId);
+        if (error) console.warn('[cctvid] gagal menghapus reaksi:', error.message);
+        return !error;
+    }
+    const updated = await supabase
+        .from('reactions')
+        .update({ reaction: kind })
+        .eq('user_id', user.id)
+        .eq('camera_id', cameraId)
+        .select('id');
+    if (updated.error) {
+        console.warn('[cctvid] gagal mengubah reaksi:', updated.error.message);
+        return false;
+    }
+    if (updated.data && updated.data.length > 0) return true;
+    const { error } = await supabase
+        .from('reactions')
+        .insert({ user_id: user.id, camera_id: cameraId, reaction: kind });
     if (error) console.warn('[cctvid] gagal menyimpan reaksi:', error.message);
     return !error;
 }
@@ -319,11 +345,13 @@ export async function fetchIsSaved(cameraId: string, userId: string): Promise<bo
 
 export async function setRemoteSaved(
     cameraId: string,
-    userId: string,
+    user: ProfileInfo,
     saved: boolean,
 ): Promise<boolean> {
     const supabase = getSupabase();
     if (!supabase) return false;
+    await ensureProfile(user);
+    const userId = user.id;
     const { error } = saved
         ? await supabase
             .from('saved_cameras')
@@ -353,9 +381,11 @@ export async function fetchHistoryIds(userId: string, limit = 60): Promise<strin
     return (data as { camera_id: string }[]).map((row) => row.camera_id);
 }
 
-export async function recordRemoteHistory(cameraId: string, userId: string): Promise<boolean> {
+export async function recordRemoteHistory(cameraId: string, user: ProfileInfo): Promise<boolean> {
     const supabase = getSupabase();
     if (!supabase) return false;
+    await ensureProfile(user);
+    const userId = user.id;
     const { error } = await supabase
         .from('watch_history')
         .upsert(
