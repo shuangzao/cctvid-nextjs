@@ -68,6 +68,36 @@ button { font-family: inherit; }
 .yt-chip:hover { background: var(--yt-hover); }
 .yt-chip.active { background: var(--yt-text); color: var(--yt-bg); }
 
+/* Explore: chip provinsi satu baris scroll horizontal ala YouTube */
+.explore-chips {
+    display: flex; gap: 8px; margin: 0 -24px 20px; padding: 2px 24px;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.explore-chips::-webkit-scrollbar { display: none; }
+.explore-chips .yt-chip { flex-shrink: 0; }
+@media (max-width: 640px) {
+    .explore-chips { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; }
+}
+
+/* Explore: kartu wilayah kecil rapih */
+.explore-grid {
+    display: grid; gap: 24px 12px;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+.explore-card {
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center; min-width: 0; padding: 4px 2px; border-radius: 12px;
+}
+.explore-card:hover { background: var(--yt-surface-2); }
+.explore-card-name {
+    display: flex; align-items: center; gap: 4px; margin-top: 10px;
+    font-size: 13px; font-weight: 500; line-height: 18px; max-width: 100%;
+}
+.explore-card-meta {
+    font-size: 12px; color: var(--yt-muted); line-height: 17px;
+    max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
 .yt-pill {
     background: var(--yt-surface-2); color: var(--yt-text);
     border: 0; border-radius: 20px; padding: 0 14px; height: 36px;
