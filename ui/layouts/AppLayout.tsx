@@ -16,7 +16,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { NavProgress } from '../components/Skeletons';
+import { startLoadingBar } from '../components/LoadingBar';
 import ChannelAvatar from '../components/ChannelAvatar';
 import type { Camera } from '../lib/types';
 import { useUiStore } from '../stores/ui';
@@ -27,6 +27,7 @@ const GUIDE = [
     { href: '/wilayah', label: 'Explore', icon: Compass, match: (p: string) => p.startsWith('/wilayah') },
     { href: '/?filter=bersuara', label: 'Ada suara', icon: BarChart3, match: (_p: string) => false },
     { href: '/?filter=media', label: 'Media', icon: Clapperboard, match: (_p: string) => false },
+    { href: '/anda', label: 'Anda', icon: CircleUserRound, match: (p: string) => p.startsWith('/anda') },
 ];
 
 export default function AppLayout({ children, totalCameras = 0 }: { children: ReactNode; totalCameras?: number }) {
@@ -43,7 +44,6 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
     const setSearchOpen = useUiStore((s) => s.setSearchOpen);
     const online: number | null = null;
     const boxRef = useRef<HTMLDivElement>(null);
-    const [navigating] = useState(false);
 
 
     useEffect(() => {
@@ -92,6 +92,7 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
         if (query.trim().length < 2) return;
         setOpen(false);
         setSearchOpen(false);
+        startLoadingBar();
         router.push(`/results?search_query=${encodeURIComponent(query.trim())}`);
     };
 
@@ -103,6 +104,7 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
         }
         setOpen(false);
         setSearchOpen(false);
+        startLoadingBar();
         router.push(`/watch/${camera.id}`);
     };
 
@@ -185,7 +187,6 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
 
     return (
         <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-            <NavProgress active={navigating} />
             <header
                 className={`yt-header${searchOpen ? ' search-open' : ''}`}
                 style={{
@@ -393,7 +394,8 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
                         {online} online
                     </span>
                 )}
-                <Link href="/?filter=bersuara" className="yt-pill yt-desktop-only">
+                <Link href="/?filter=bersuara" className="yt-pill yt-desktop-only"
+                    onClick={() => window.setTimeout(() => window.dispatchEvent(new Event('cctvid-filter-nav')), 0)}>
                     <Plus size={20} /> Ada suara
                 </Link>
             </header>
@@ -401,7 +403,8 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
             {!path.startsWith('/watch') && (
                 <nav className="yt-guide" aria-label="Navigasi utama">
                     {GUIDE.map((item) => (
-                        <Link key={item.href} href={item.href} className={item.match(path) ? 'active' : ''}>
+                        <Link key={item.href} href={item.href} className={item.match(path) ? 'active' : ''}
+                            onClick={() => window.setTimeout(() => window.dispatchEvent(new Event('cctvid-filter-nav')), 0)}>
                             <item.icon size={21} strokeWidth={item.match(path) ? 2.4 : 1.8} />
                             {item.label}
                         </Link>
@@ -433,12 +436,14 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
 
             <nav className="yt-bottomnav" aria-label="Navigasi bawah">
                 {GUIDE.slice(0, 2).map((item) => (
-                    <Link key={item.href} href={item.href} className={item.match(path) ? 'active' : ''}>
+                    <Link key={item.href} href={item.href} className={item.match(path) ? 'active' : ''}
+                        onClick={() => window.setTimeout(() => window.dispatchEvent(new Event('cctvid-filter-nav')), 0)}>
                         <item.icon size={21} strokeWidth={item.match(path) ? 2.4 : 1.8} />
                         {item.label}
                     </Link>
                 ))}
-                <Link href="/?filter=bersuara" aria-label="Ada suara">
+                <Link href="/?filter=bersuara" aria-label="Ada suara"
+                    onClick={() => window.setTimeout(() => window.dispatchEvent(new Event('cctvid-filter-nav')), 0)}>
                     <span
                         style={{
                             border: '2px solid var(--yt-text)',
@@ -453,16 +458,13 @@ export default function AppLayout({ children, totalCameras = 0 }: { children: Re
                     </span>
                     Suara
                 </Link>
-                {GUIDE.slice(3, 4).map((item) => (
-                    <Link key={item.href} href={item.href} className={item.match(path) ? 'active' : ''}>
+                {GUIDE.slice(3).map((item) => (
+                    <Link key={item.href} href={item.href} className={item.match(path) ? 'active' : ''}
+                        onClick={() => window.setTimeout(() => window.dispatchEvent(new Event('cctvid-filter-nav')), 0)}>
                         <item.icon size={21} strokeWidth={item.match(path) ? 2.4 : 1.8} />
                         {item.label}
                     </Link>
                 ))}
-                <Link href="/?filter=media" className="">
-                    <CircleUserRound size={21} />
-                    Media
-                </Link>
             </nav>
         </div>
     );

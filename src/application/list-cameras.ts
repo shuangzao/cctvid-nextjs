@@ -1,7 +1,7 @@
 import { recommend, searchCameras, haversineKm, type Camera } from "@/src/domain/camera";
 import { cameraRepository } from "@/src/infrastructure/camera-repository";
 
-export interface ListQuery { q?: string; filter?: string; wilayah?: string; provinsi?: string;
+export interface ListQuery { q?: string; filter?: string; wilayah?: string; provinsi?: string; ids?: string[];
   lat?: number; lng?: number; dekat?: string; offset?: number; limit?: number }
 export function toUiCamera(c: Camera) {
   return { ...c, thumbnailUrl: `https://cctvid.invitnesia.com/media/thumbs/${c.id}.jpg`, hasAudio: c.audio, streamType: c.radio ? "radio" : "hls", isLive: true,
@@ -27,8 +27,10 @@ export function listCameras(query: ListQuery, statusMap: Record<string, { online
       if (nearestKm == null || km < nearestKm) { nearestKm = km; nearestWilayah = w; }
     }
   }
-  const ordered = recommend(list, { lat: query.lat, lng: query.lng,
-    wilayah: query.dekat || nearestWilayah || undefined, query: query.q }, list.length);
+  const ordered = query.ids?.length
+    ? query.ids.map((id) => all.find((c) => c.id === id)).filter((c): c is Camera => Boolean(c))
+    : recommend(list, { lat: query.lat, lng: query.lng,
+        wilayah: query.dekat || nearestWilayah || undefined, query: query.q }, list.length);
   const offset = Math.max(0, query.offset || 0);
   const limit = Math.min(500, Math.max(1, query.limit || 144));
   const counts = { semua: all.length, online: all.filter((c) => statusMap[c.url]?.online === true).length, offline: all.filter((c) => statusMap[c.url]?.online === false).length,

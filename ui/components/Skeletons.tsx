@@ -62,12 +62,3 @@ export function CommentSkeleton({ count = 3 }: { count?: number }) {
     );
 }
 
-const Bar = styled.div`
-    position: fixed; top: 0; left: 0; height: 3px; z-index: 200; background: var(--yt-red);
-    transition: width .25s ease, opacity .3s ease;
-`;
-
-/** Progress bar navigasi halaman ala YouTube. */
-export function NavProgress({ active }: { active: boolean }) {
-    return <Bar style={{ width: active ? '78%' : '100%', opacity: active ? 1 : 0 }} aria-hidden="true" />;
-}

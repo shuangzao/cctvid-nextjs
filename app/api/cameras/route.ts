@@ -6,7 +6,7 @@ export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   const num = (k: string) => (p.get(k) ? Number(p.get(k)) : undefined);
   const data = listCameras({
-    q: p.get("q") || undefined, filter: p.get("filter") || undefined,
+    q: p.get("q") || undefined, ids: p.get("ids")?.split(",").filter(Boolean).slice(0, 200), filter: p.get("filter") || undefined,
     wilayah: p.get("wilayah") || undefined, provinsi: p.get("provinsi") || undefined,
     dekat: p.get("dekat") || undefined, lat: num("lat"), lng: num("lng"),
     offset: num("offset") ?? ((num("page") || 1) - 1) * (num("per") || 144),

@@ -142,6 +142,27 @@ export default function Home({ cameras: initialCameras, totalCamerasHome, filter
         void fetchPage(filter, wilayahFilter, 0, false);
     }, [filter, wilayahFilter, fetchPage]);
 
+    // Nav Media/Ada suara mengubah query tanpa remount: ikuti lewat event
+    // dari AppLayout + popstate, kalau tidak klik menu terasa tidak
+    // bereaksi saat sudah di Beranda. (useSearchParams dihindari agar
+    // Beranda tetap ter-render di server.)
+    useEffect(() => {
+        const applyFromUrl = () => {
+            const params = new URLSearchParams(window.location.search);
+            const urlFilter = params.get('filter') ?? '';
+            const nextFilter = FILTERS.some((item) => item.key === urlFilter) ? urlFilter : 'semua';
+            setFilter((prev) => (prev === nextFilter ? prev : nextFilter));
+            const urlWilayah = params.get('wilayah') ?? '';
+            setWilayahFilter((prev) => (prev === urlWilayah ? prev : urlWilayah));
+        };
+        window.addEventListener('cctvid-filter-nav', applyFromUrl);
+        window.addEventListener('popstate', applyFromUrl);
+        return () => {
+            window.removeEventListener('cctvid-filter-nav', applyFromUrl);
+            window.removeEventListener('popstate', applyFromUrl);
+        };
+    }, []);
+
     const hasMore = nextOffset < total;
 
     const applyLocation = useCallback((next: UserLocation | null) => {
